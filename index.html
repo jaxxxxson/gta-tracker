@@ -157,6 +157,7 @@
         };
 
         const ADMIN_LOGIN = "admin";
+        const ADMIN_EMAIL = "admin@ro-helper.local";
         const THEFT_COOLDOWN_MS = 10 * 60 * 1000;
         const DEFAULT_PAGE_TITLE = "Помощник Россия Онлайн (by jaxxxxson)";
         const app = initializeApp(firebaseConfig);
@@ -166,11 +167,16 @@
         const $ = (id) => document.getElementById(id);
         const fmt = (n) => (Number(n) || 0).toLocaleString('ru-RU');
         const sumBy = (arr, fn) => (arr || []).reduce((s, x) => s + (Number(fn(x)) || 0), 0);
-        const loginToEmail = (l) => l.trim().toLowerCase() + "@ro-helper.local";
         const isNight = (d = new Date()) => { let m = d.getHours() * 60 + d.getMinutes(); return m >= 60 && m < 540; };
         const cleanNumStr = (str) => parseFloat(String(str || '').replace(/[^\d.-]/g, '')) || 0;
         const getCleanNumber = (id) => cleanNumStr($(id)?.value);
         const isItemSold = (i) => i && (i.status === 'sold' || Number(i.sellPrice) > 0 || Boolean(i.soldTime));
+
+        const getUserKey = (u) => {
+            if (!u) return "";
+            if (u.email && u.email.toLowerCase() === ADMIN_EMAIL) return ADMIN_LOGIN;
+            return (u.email || u.login || u.uid || "").trim().toLowerCase();
+        };
 
         let audioCtx = null;
         function unlockAudio() {
@@ -250,11 +256,12 @@
 
         const carDef = (name, day = 65625, night = 46875) => ({ name, day, night });
         const defaultSiteConfig = {
+            openRegistration: true,
             labels: {
                 siteTitle: "Помощник Россия Онлайн",
                 authCharNamePlaceholder: "Имя Фамилия персонажа (напр. Иван Иванов)",
                 authStaticPlaceholder: "Статик (напр. 12345)",
-                authLoginPlaceholder: "Логин",
+                authEmailPlaceholder: "Почта (Email)",
                 authPassPlaceholder: "Пароль",
                 tabPerekup: "📈 Перекуп", tabFarm: "💰 Фарм", tabCasino: "🎰 Казино", tabDebts: "💸 Долги", tabRating: "🏆 Рейтинг",
                 subCabinet: "Мой кабинет", subProperty: "Имущество", subLedger: "Торговая тетрадь", subAnalytics: "Аналитика",
@@ -302,7 +309,7 @@
         };
         let allUsersCache = [], allowedUsersMapCache = {}, pendingRequestsMapCache = {};
         let selectedAdminUsers = new Set();
-        let openRegistrationEnabled = false, globalLogsCache = [];
+        let openRegistrationEnabled = true, globalLogsCache = [];
         let adminLogsPage = 1, ledgerPage = 1;
         let periods = { farm: { mode: 'today', date: '' }, rating: { mode: 'today', date: '' } };
         let subInterval = null, globalRefreshInterval = null, userExpiryTime = 0, userUnsubscribe = null;
@@ -312,8 +319,8 @@
             if (name && st) return `<strong>${name}</strong> <span class="static-badge">#${st}</span>`;
             if (name) return `<strong>${name}</strong>`;
             if (st) return `<strong>Игрок</strong> <span class="static-badge">#${st}</span>`;
-            if (u.login === ADMIN_LOGIN) return `<strong>Администратор</strong> <span class="static-badge">#878</span>`;
-            return `<strong>Игрок (${u.login || '—'})</strong>`;
+            if (getUserKey(u) === ADMIN_LOGIN) return `<strong>Администратор</strong> <span class="static-badge">#878</span>`;
+            return `<strong>${u.email || 'Игрок'}</strong>`;
         }
 
         function formatBracketProfile(u) {
@@ -328,7 +335,7 @@
         async function refreshAuthBanner() {
             try {
                 let snap = await getDoc(doc(db, "system", "config"));
-                openRegistrationEnabled = snap.exists() ? Boolean(snap.data().openRegistration) : false;
+                openRegistrationEnabled = snap.exists() ? (snap.data().openRegistration !== false) : true;
                 if ($('adm-open-reg-toggle')) $('adm-open-reg-toggle').checked = openRegistrationEnabled;
                 let banner = $('reg-mode-banner');
                 if (banner) {
@@ -336,8 +343,8 @@
                     banner.style.color = openRegistrationEnabled ? 'var(--success)' : 'var(--accent)';
                     banner.style.border = openRegistrationEnabled ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(245, 158, 11, 0.3)';
                     banner.textContent = openRegistrationEnabled
-                        ? '🔓 Открыта подача заявок на регистрацию! Укажите почту для восстановления пароля, Имя Фамилию, Статик и Логин.'
-                        : '🔒 Регистрация доступна по логинам, которым администратор выдал подписку.';
+                        ? '🔓 Регистрация открыта всем! Укажите почту, Имя Фамилию, Статик и пароль.'
+                        : '🔒 Регистрация доступна по почтам/аккаунтам, которым администратор выдал подписку.';
                 }
             } catch (e) {}
         }
@@ -351,8 +358,8 @@
             $('auth-tab-reset').classList.toggle('active', isReset);
 
             $('reg-extra-fields').style.display = isReg ? 'block' : 'none';
-            $('auth-email-field').style.display = (isReg || isReset) ? 'block' : 'none';
-            $('auth-login').style.display = isReset ? 'none' : 'block';
+            $('auth-email').style.display = isReset ? 'none' : 'block';
+            $('auth-reset-email').style.display = isReset ? 'block' : 'none';
             $('auth-pass').style.display = isReset ? 'none' : 'block';
 
             $('btn-login').style.display = isLogin ? 'block' : 'none';
@@ -362,7 +369,7 @@
         };
 
         async function handleResetPassword() {
-            let email = $('auth-email').value.trim();
+            let email = $('auth-reset-email').value.trim();
             if (!email) return showToast("Введите почту для восстановления пароля!", "error");
             try {
                 await sendPasswordResetEmail(auth, email);
@@ -479,9 +486,9 @@
         function applySiteConfig() {
             let L = siteConfig.labels, V = siteConfig.visibility, D = siteConfig.defaults;
             $('main-title-text').textContent = L.siteTitle;
-            if ($('auth-char-name')) $('auth-char-name').placeholder = L.authCharNamePlaceholder || "Имя Фамилия персонажа";
-            if ($('auth-static')) $('auth-static').placeholder = L.authStaticPlaceholder || "Статик";
-            if ($('auth-login')) $('auth-login').placeholder = L.authLoginPlaceholder || "Логин";
+            if ($('auth-char-name')) $('auth-char-name').placeholder = L.authCharNamePlaceholder || "Имя Фамилия персонажа (напр. Иван Иванов)";
+            if ($('auth-static')) $('auth-static').placeholder = L.authStaticPlaceholder || "Статик (напр. 12345)";
+            if ($('auth-email')) $('auth-email').placeholder = L.authEmailPlaceholder || "Почта (Email)";
             if ($('auth-pass')) $('auth-pass').placeholder = L.authPassPlaceholder || "Пароль";
 
             [
@@ -698,13 +705,16 @@
                 if (user) {
                     if (isProcessingRegistration) return;
                     isUserDataLoaded = false;
-                    currentLogin = user.email.split('@')[0];
+                    let emailLower = (user.email || "").trim().toLowerCase();
+                    currentLogin = emailLower === ADMIN_EMAIL ? ADMIN_LOGIN : emailLower;
 
                     if (currentLogin !== ADMIN_LOGIN) {
                         let snap = await getDoc(doc(db, "system", "config"));
                         let cfgData = snap.exists() ? snap.data() : {};
-                        userExpiryTime = cfgData.allowedUsersMap?.[currentLogin] || 0;
-                        let isPending = Boolean(cfgData.pendingRequestsMap?.[currentLogin]);
+                        let allowedMap = cfgData.allowedUsersMap || {};
+                        let pendingMap = cfgData.pendingRequestsMap || {};
+                        userExpiryTime = allowedMap[currentLogin] || allowedMap[emailLower.split('@')[0]] || 0;
+                        let isPending = Boolean(pendingMap[currentLogin] || pendingMap[emailLower.split('@')[0]]);
 
                         if (!userExpiryTime || Date.now() > userExpiryTime) {
                             showToast(isPending ? "⏳ Ваша заявка на рассмотрении! Дождитесь одобрения администратора." : "Срок действия подписки истек или заявка отклонена!", "error");
@@ -753,7 +763,7 @@
                 snap.forEach(d => {
                     let data = d.data();
                     let isMe = currentUser && d.id === currentUser.uid;
-                    let resolvedLogin = (data.login || "").trim() || (isMe ? currentLogin : (data.email ? data.email.split('@')[0] : `user_${d.id.slice(0, 5)}`));
+                    let resolvedLogin = getUserKey({ ...data, email: data.email || (isMe ? currentUser.email : "") }) || (isMe ? currentLogin : `user_${d.id.slice(0, 5)}`);
                     all.push({ uid: d.id, ...data, login: resolvedLogin });
                 });
 
@@ -770,7 +780,7 @@
                     let cData = cSnap.exists() ? cSnap.data() : {};
                     allowedUsersMapCache = { ...(cData.allowedUsersMap || {}) };
                     pendingRequestsMapCache = { ...(cData.pendingRequestsMap || {}) };
-                    openRegistrationEnabled = Boolean(cData.openRegistration);
+                    openRegistrationEnabled = cData.openRegistration !== false;
 
                     if (currentLogin === ADMIN_LOGIN) {
                         let cleaned = false;
@@ -939,7 +949,7 @@
             }
             renderList('pending-requests-list', reqArr, "Новых заявок на регистрацию нет", 4, (r, idx) => `
                 <tr>
-                    <td><strong style="color:var(--accent);">${r.login}</strong><br><small style="color:var(--text-muted);">${r.email || ''}</small><br><small style="color:var(--text-muted);">${formatTsDateTime(r.requestedAt)}</small></td>
+                    <td><strong style="color:var(--accent);">${r.email || r.login}</strong><br><small style="color:var(--text-muted);">${formatTsDateTime(r.requestedAt)}</small></td>
                     <td><strong>${r.charName || '—'}</strong> ${r.staticId ? `<span class="static-badge">#${r.staticId}</span>` : ''}</td>
                     <td><input type="number" class="inline-input" id="req-days-${idx}" value="3" step="0.5" min="0.5" style="width:90px;"></td>
                     <td style="text-align:right;white-space:nowrap;">
@@ -1116,8 +1126,8 @@
                             ${!u.isAdm ? `<input type="checkbox" class="row-check" ${selectedAdminUsers.has(u.login) ? 'checked' : ''} onchange="toggleUserSelect('${u.login}', this.checked)">` : ''}
                         </td>
                         <td>
-                            <input type="text" class="inline-input" id="adm-prof-login-${idx}" value="${u.login || ''}" ${u.isAdm ? 'disabled' : ''} placeholder="Логин">
-                            <div style="font-size:0.78rem;margin-top:3px;">${u.email || ''}${formatBracketProfile(u)}</div>
+                            <strong style="color:var(--accent);font-size:0.86rem;">${u.email || u.login || '—'}</strong>
+                            <div style="font-size:0.78rem;margin-top:3px;">${formatBracketProfile(u)}</div>
                         </td>
                         <td><input type="text" class="inline-input" id="adm-prof-name-${idx}" value="${u.charName || ''}" placeholder="Имя Фамилия"></td>
                         <td><input type="text" class="inline-input" id="adm-prof-static-${idx}" value="${u.staticId || ''}" placeholder="Статик"></td>
@@ -1131,33 +1141,24 @@
             });
         }
 
-        window.adminSaveUserProfile = async function(uid, oldLogin, idx) {
-            let newLogin = ($(`adm-prof-login-${idx}`)?.value || oldLogin).trim().toLowerCase();
+        window.adminSaveUserProfile = async function(uid, loginKey, idx) {
             let charName = $(`adm-prof-name-${idx}`)?.value.trim() || "";
             let staticId = $(`adm-prof-static-${idx}`)?.value.trim().replace(/^#/, '') || "";
             let daysInput = $(`adm-prof-days-${idx}`);
 
-            if (!newLogin) return showToast("Логин не может быть пустым!", "error");
             try {
-                await setDoc(doc(db, "users", uid), { login: newLogin, charName, staticId }, { merge: true });
-                if (oldLogin !== ADMIN_LOGIN) {
+                await setDoc(doc(db, "users", uid), { charName, staticId }, { merge: true });
+                if (loginKey !== ADMIN_LOGIN && daysInput) {
                     let snap = await getDoc(doc(db, "system", "config"));
                     let data = snap.exists() ? snap.data() : {};
                     let map = { ...(data.allowedUsersMap || {}) };
                     let pendingMap = { ...(data.pendingRequestsMap || {}) };
-                    if (newLogin !== oldLogin) {
-                        if (map[oldLogin] && !map[newLogin]) map[newLogin] = map[oldLogin];
-                        delete map[oldLogin];
-                        delete pendingMap[oldLogin];
-                    }
-                    if (daysInput) {
-                        let dVal = parseFloat(daysInput.value);
-                        if (!isNaN(dVal)) {
-                            if (dVal > 0) {
-                                map[newLogin] = Date.now() + (dVal * 86400000);
-                                delete pendingMap[newLogin];
-                            } else delete map[newLogin];
-                        }
+                    let dVal = parseFloat(daysInput.value);
+                    if (!isNaN(dVal)) {
+                        if (dVal > 0) {
+                            map[loginKey] = Date.now() + (dVal * 86400000);
+                            delete pendingMap[loginKey];
+                        } else delete map[loginKey];
                     }
                     await updateSystemConfigMaps({ allowedUsersMap: map, pendingRequestsMap: pendingMap });
                 }
@@ -1167,7 +1168,7 @@
                     renderState();
                 }
                 await loadGlobalRatings();
-                showToast(`Данные пользователя «${newLogin}» сохранены!`);
+                showToast(`Данные пользователя сохранены!`);
             } catch (e) { showToast("Ошибка: " + e.message, "error"); }
         };
 
@@ -1200,7 +1201,7 @@
             $('adm-lbl-title').value = L.siteTitle || "";
             $('adm-ph-charname').value = L.authCharNamePlaceholder || "";
             $('adm-ph-static').value = L.authStaticPlaceholder || "";
-            $('adm-ph-login').value = L.authLoginPlaceholder || "";
+            $('adm-ph-login').value = L.authEmailPlaceholder || "";
             $('adm-ph-pass').value = L.authPassPlaceholder || "";
 
             ['tabPerekup', 'tabFarm', 'tabCasino', 'tabDebts', 'tabRating', 'subCabinet', 'subProperty', 'subLedger', 'subAnalytics', 'subTheft', 'subCourier', 'subHouse'].forEach(key => {
@@ -1362,7 +1363,7 @@
             siteConfig.labels.siteTitle = $('adm-lbl-title').value.trim() || "Помощник Россия Онлайн";
             siteConfig.labels.authCharNamePlaceholder = $('adm-ph-charname').value.trim() || defaultSiteConfig.labels.authCharNamePlaceholder;
             siteConfig.labels.authStaticPlaceholder = $('adm-ph-static').value.trim() || defaultSiteConfig.labels.authStaticPlaceholder;
-            siteConfig.labels.authLoginPlaceholder = $('adm-ph-login').value.trim() || defaultSiteConfig.labels.authLoginPlaceholder;
+            siteConfig.labels.authEmailPlaceholder = $('adm-ph-login').value.trim() || defaultSiteConfig.labels.authEmailPlaceholder;
             siteConfig.labels.authPassPlaceholder = $('adm-ph-pass').value.trim() || defaultSiteConfig.labels.authPassPlaceholder;
 
             ['tabPerekup', 'tabFarm', 'tabCasino', 'tabDebts', 'tabRating', 'subCabinet', 'subProperty', 'subLedger', 'subAnalytics', 'subTheft', 'subCourier', 'subHouse'].forEach(k => {
@@ -1383,7 +1384,7 @@
 
             let bonuses = $('adm-wheel-bonuses').value.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x) && x > 0);
             if (bonuses.length) siteConfig.wheelBonuses = bonuses;
-            await saveSiteConfigToDb("Все кнопки, поля регистрации, разделы и стоимости сохранены!");
+            await saveSiteConfigToDb("Все кнопки, разделы и стоимости сохранены!");
         }
 
         function parseRuDateTime(dateStr, timeStr, fallbackId = 0) {
@@ -1603,35 +1604,41 @@
         }
 
         async function authAction(isReg) {
-            let l = $('auth-login').value.trim().toLowerCase(), p = $('auth-pass').value;
-            if (!l || !p) return showToast("Введите логин и пароль!", "error");
+            let rawEmail = $('auth-email').value.trim().toLowerCase();
+            let p = $('auth-pass').value;
+            if (!rawEmail || !p) return showToast("Введите почту и пароль!", "error");
+
+            let isAdminLogin = !isReg && rawEmail === ADMIN_LOGIN;
+            let authEmail = isAdminLogin ? ADMIN_EMAIL : rawEmail;
+            let userKey = isAdminLogin ? ADMIN_LOGIN : authEmail;
+
             try {
                 if (isReg) {
-                    let email = $('auth-email').value.trim().toLowerCase();
                     let charName = $('auth-char-name').value.trim(), staticId = $('auth-static').value.trim().replace(/^#/, '');
-                    if (!email || !charName || !staticId) return showToast("Заполните Почту, Имя Фамилию персонажа и Статик!", "error");
+                    if (!charName || !staticId) return showToast("Заполните Имя Фамилию персонажа и Статик!", "error");
 
                     let snap = await getDoc(doc(db, "system", "config"));
                     let cfg = snap.exists() ? snap.data() : {};
-                    let hasPreApprovedSub = l === ADMIN_LOGIN || (cfg.allowedUsersMap?.[l] && Date.now() < cfg.allowedUsersMap[l]);
+                    let isRegOpen = cfg.openRegistration !== false;
+                    let hasPreApprovedSub = authEmail === ADMIN_EMAIL || (cfg.allowedUsersMap?.[authEmail] && Date.now() < cfg.allowedUsersMap[authEmail]);
 
-                    if (!hasPreApprovedSub && !cfg.openRegistration) {
+                    if (!hasPreApprovedSub && !isRegOpen) {
                         return showToast("Регистрация закрыта! Обратитесь к администратору за подпиской.", "error");
                     }
 
-                    pendingRegistrationProfile = { charName, staticId, email };
+                    pendingRegistrationProfile = { charName, staticId, email: authEmail };
                     isProcessingRegistration = !hasPreApprovedSub;
 
-                    let cred = await createUserWithEmailAndPassword(auth, email, p);
+                    let cred = await createUserWithEmailAndPassword(auth, authEmail, p);
 
                     if (!hasPreApprovedSub) {
                         let pendingMap = { ...(cfg.pendingRequestsMap || {}) };
-                        pendingMap[l] = { uid: cred.user.uid, login: l, email, charName, staticId, requestedAt: Date.now() };
+                        pendingMap[authEmail] = { uid: cred.user.uid, login: authEmail, email: authEmail, charName, staticId, requestedAt: Date.now() };
                         await updateSystemConfigMaps({ pendingRequestsMap: pendingMap });
                         await setDoc(doc(db, "users", cred.user.uid), {
-                            login: l, email, charName, staticId, status: "pending",
+                            login: authEmail, email: authEmail, charName, staticId, status: "pending",
                             history: [], resellerItems: [], diceHistory: [], courierHistory: [], houseHistory: [], debts: [], customRecords: {},
-                            activityLogs: [{ id: Date.now(), login: l, ...getMskNow(), action: "📩 Подана заявка на регистрацию", details: `${charName} (#${staticId}) • ${email}` }]
+                            activityLogs: [{ id: Date.now(), login: authEmail, ...getMskNow(), action: "📩 Подана заявка на регистрацию", details: `${charName} (#${staticId}) • ${authEmail}` }]
                         }, { merge: true });
 
                         isProcessingRegistration = false;
@@ -1641,21 +1648,11 @@
                         showToast("✅ Заявка отправлена! Вы сможете войти сразу после одобрения администратором.");
                     }
                 } else {
-                    let authTarget = l;
-                    if (!l.includes('@')) {
-                        let foundEmail = "";
-                        let qSnap = await getDocs(collection(db, "users"));
-                        qSnap.forEach(d => {
-                            let u = d.data();
-                            if ((u.login || "").toLowerCase() === l && u.email) foundEmail = u.email;
-                        });
-                        authTarget = foundEmail || loginToEmail(l);
-                    }
-                    await signInWithEmailAndPassword(auth, authTarget, p);
+                    await signInWithEmailAndPassword(auth, authEmail, p);
                 }
             } catch (e) {
                 isProcessingRegistration = false;
-                showToast(isReg ? "Ошибка регистрации: " + e.message : "Неверный логин/почта или пароль!", "error");
+                showToast(isReg ? "Ошибка регистрации: " + e.message : "Неверная почта или пароль!", "error");
             }
         }
 
@@ -2147,11 +2144,8 @@
             <input type="text" id="auth-static" placeholder="Статик (напр. 12345)">
         </div>
 
-        <div id="auth-email-field" style="display:none;">
-            <input type="email" id="auth-email" placeholder="Почта (Email для восстановления пароля)">
-        </div>
-
-        <input type="text" id="auth-login" placeholder="Логин">
+        <input type="email" id="auth-email" placeholder="Почта (Email)">
+        <input type="email" id="auth-reset-email" style="display:none;" placeholder="Почта для восстановления пароля">
         <input type="password" id="auth-pass" placeholder="Пароль">
 
         <button type="button" id="btn-login" style="margin-top:16px;">Войти в аккаунт</button>
@@ -2190,13 +2184,13 @@
                 <div class="card admin-card">
                     <h2>📩 Режим регистрации и Входящие заявки</h2>
                     <div class="ctrl-row" style="margin-bottom: 18px;">
-                        <input type="checkbox" id="adm-open-reg-toggle" onchange="toggleOpenRegistration(this)">
+                        <input type="checkbox" id="adm-open-reg-toggle" checked onchange="toggleOpenRegistration(this)">
                         <label for="adm-open-reg-toggle" style="cursor:pointer; font-weight:700; color:var(--accent);">🔓 Открыть свободную подачу заявок на регистрацию</label>
                     </div>
                     <table>
                         <thead>
                             <tr>
-                                <th style="width:185px;">Логин / Почта / Дата</th>
+                                <th style="width:185px;">Почта / Дата заявки</th>
                                 <th>Персонаж (Имя Фамилия #Статик)</th>
                                 <th style="width:110px;">Дней доступа</th>
                                 <th style="width:210px; text-align:right;">Решение</th>
@@ -2219,7 +2213,7 @@
                             <option value="expired">❌ Подписка закончилась / нет</option>
                             <option value="pending">⏳ Ждут одобрения заявки</option>
                         </select>
-                        <input type="text" id="admin-users-search" placeholder="🔍 Поиск по логину, почте, Имени или Статику...">
+                        <input type="text" id="admin-users-search" placeholder="🔍 Поиск по почте, Имени или Статику...">
                     </div>
 
                     <div class="bulk-bar">
@@ -2238,7 +2232,7 @@
                             <thead>
                                 <tr>
                                     <th style="width:36px; text-align:center;"><input type="checkbox" id="admin-users-select-all" class="row-check" onchange="toggleSelectAllFilteredUsers(this)"></th>
-                                    <th style="width:175px;">Логин входа</th>
+                                    <th style="width:190px;">Почта игрока</th>
                                     <th>Имя Фамилия персонажа</th>
                                     <th style="width:105px;">Статик</th>
                                     <th style="width:140px;">Подписка (Дней)</th>
@@ -2251,14 +2245,14 @@
                 </div>
 
                 <div class="card admin-card">
-                    <h2>🔑 Ручная выдача подписки по логину</h2>
-                    <input type="text" id="new-allowed-login" placeholder="Логин пользователя">
+                    <h2>🔑 Ручная выдача подписки по почте</h2>
+                    <input type="text" id="new-allowed-login" placeholder="Почта пользователя (name@example.com)">
                     <label style="margin-top: 10px; display: block; font-size: 0.9rem; color: var(--text-muted);">Срок (в днях):</label>
                     <input type="number" id="new-allowed-days" value="30" step="0.1" min="0.1">
                     <button type="button" id="btn-add-allowed">Выдать / продлить доступ</button>
                     <h3 style="margin-top: 20px; font-size: 1rem;">Список подписок:</h3>
                     <table>
-                        <thead><tr><th>Логин (Имя Фамилия #Статик)</th><th>Осталось времени</th><th style="width: 40px;"></th></tr></thead>
+                        <thead><tr><th>Аккаунт (Имя Фамилия #Статик)</th><th>Осталось времени</th><th style="width: 40px;"></th></tr></thead>
                         <tbody id="allowed-list"><tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Список пуст</td></tr></tbody>
                     </table>
                 </div>
@@ -2323,7 +2317,7 @@
                     <div class="grid-2">
                         <div><small style="color:var(--text-muted);">Имя Фамилия персонажа:</small><input type="text" id="adm-ph-charname"></div>
                         <div><small style="color:var(--text-muted);">Статик:</small><input type="text" id="adm-ph-static"></div>
-                        <div><small style="color:var(--text-muted);">Логин:</small><input type="text" id="adm-ph-login"></div>
+                        <div><small style="color:var(--text-muted);">Почта (Email):</small><input type="text" id="adm-ph-login"></div>
                         <div><small style="color:var(--text-muted);">Пароль:</small><input type="text" id="adm-ph-pass"></div>
                     </div>
 
@@ -2404,7 +2398,7 @@
                         <select id="admin-log-sort">
                             <option value="time_desc">🕒 Сначала новые</option>
                             <option value="time_asc">🕒 Сначала старые</option>
-                            <option value="user_asc">🔤 По логину игрока (А-Я)</option>
+                            <option value="user_asc">🔤 По игроку (А-Я)</option>
                             <option value="action_asc">📑 По типу действия</option>
                         </select>
                         <input type="text" id="admin-log-search" placeholder="🔍 Поиск (авто, сумма, текст)...">
@@ -2412,7 +2406,7 @@
 
                     <div class="scroll-table-box">
                         <table>
-                            <thead><tr><th style="width:135px;">Дата / Время</th><th style="width:180px;">Логин (Персонаж)</th><th>Действие / Операция</th><th>Подробности</th></tr></thead>
+                            <thead><tr><th style="width:135px;">Дата / Время</th><th style="width:180px;">Аккаунт (Персонаж)</th><th>Действие / Операция</th><th>Подробности</th></tr></thead>
                             <tbody id="admin-logs-list"><tr><td colspan="4" style="text-align:center;">Загрузка логов...</td></tr></tbody>
                         </table>
                     </div>
@@ -2460,7 +2454,7 @@
                     <input type="text" id="res-name" placeholder="Название вещи">
                     <input type="text" id="res-buy" placeholder="Цена покупки (₽)" oninput="formatMoneyInput(this)">
                     <div style="margin-top: 15px;"><label style="display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="checkbox" id="res-redemption" style="width: auto; margin: 0;" onchange="toggleRedemptionBox(this)"><span>Взято под выкуп (чужая вещь)</span></label></div>
-                    <div id="res-owner-box" style="display: none; margin-top: 10px;"><input type="text" id="res-owner" placeholder="Имя/Логин владельца"></div>
+                    <div id="res-owner-box" style="display: none; margin-top: 10px;"><input type="text" id="res-owner" placeholder="Имя/Почта владельца"></div>
                     <button type="button" id="btn-add-reseller-item" style="margin-top: 15px;">Добавить в учет</button>
                 </div>
                 <div class="card">
@@ -2706,7 +2700,7 @@
             </div>
             <div class="card">
                 <h2>💸 Добавить запись о долге</h2>
-                <label>Имя / Логин человека:</label><input type="text" id="debt-person" placeholder="Максим">
+                <label>Имя / Почта человека:</label><input type="text" id="debt-person" placeholder="Максим">
                 <label style="margin-top: 15px; display: block;">Сумма (₽):</label><input type="text" id="debt-amount" placeholder="1 000 000" oninput="formatMoneyInput(this)">
                 <label style="margin-top: 15px; display: block;">Тип долга:</label><select id="debt-type"><option value="i_owe">Я должен</option><option value="owes_me">Мне должны</option></select>
                 <button type="button" id="btn-add-debt" style="margin-top: 15px;">Добавить долг</button>
