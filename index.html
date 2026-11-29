@@ -1986,7 +1986,8 @@
         }
 
         async function startTheft() {
-            let level = $('level-select')?.value || "7", lvlObj = getCurrentLevelObj();
+            let level = $('level-select')?.value || "7";
+        let lvlObj = getCurrentLevelObj();
             unlockAudio();
             let carName = (typeof lvlObj !== 'undefined' && lvlObj && lvlObj.name) ? `Авто (${lvlObj.name})` : 'Авто (1-7 ур.)';
             if (lvlObj.mode === 'custom') {
