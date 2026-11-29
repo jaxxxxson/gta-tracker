@@ -1507,6 +1507,58 @@
             });
         }
 
+        window.openTgLinkBox = async function() {
+            const box = $('tg-link-box');
+            const content = $('tg-link-content');
+            if (!box || !content || !currentUser) return;
+            box.style.display = 'block';
+
+            if (userData.telegramChatId) {
+                content.innerHTML = `
+                    <p style="margin-top:0;">✅ Аккаунт привязан к Telegram (ID: <b>${userData.telegramChatId}</b>${userData.telegramUsername ? `, @${userData.telegramUsername}` : ''}).</p>
+                    <p style="color:var(--text-muted); font-size:0.88rem;">Профиль, статистика и уведомления об угонах синхронизируются автоматически.</p>
+                    <button type="button" class="danger" style="width:auto; padding:8px 14px; font-size:0.86rem;" onclick="unlinkTelegram()">Отвязать Telegram</button>
+                `;
+                return;
+            }
+
+            content.innerHTML = 'Генерируем код привязки...';
+            try {
+                const linkCode = String(Math.floor(100000 + Math.random() * 900000));
+                const cfgRef = doc(db, "system", "config");
+                const cfgSnap = await getDoc(cfgRef);
+                const cfgData = cfgSnap.exists() ? cfgSnap.data() : {};
+                const codes = { ...(cfgData.tgLinkCodes || {}) };
+                Object.keys(codes).forEach(k => { if (codes[k]?.uid === currentUser.uid) delete codes[k]; });
+                codes[linkCode] = {
+                    uid: currentUser.uid,
+                    email: (userData.email || currentUser.email || '').trim().toLowerCase(),
+                    charName: userData.charName || '',
+                    staticId: userData.staticId || '',
+                    createdAt: Date.now()
+                };
+                await updateSystemConfigMaps({ tgLinkCodes: codes });
+
+                content.innerHTML = `
+                    <div>1. Откройте вашего Telegram-бота и отправьте команду с кодом:</div>
+                    <div style="background:rgba(3,7,18,0.85); border:1px dashed #38bdf8; padding:10px 14px; border-radius:10px; font-family:monospace; font-size:1.15rem; color:#38bdf8; margin:10px 0;">/link ${linkCode}</div>
+                    <small style="color:var(--text-muted);">Код действует 15 минут. После привязки профиль и данные синхронизируются автоматически, а кнопка в шапке обновится.</small>
+                `;
+            } catch (e) {
+                content.innerHTML = `<span style="color:var(--danger);">Ошибка: ${e.message}</span>`;
+            }
+        };
+
+        window.unlinkTelegram = async function() {
+            if (!confirm("Отвязать Telegram от этого аккаунта?")) return;
+            userData.telegramChatId = null;
+            userData.telegramUsername = null;
+            await saveUserData();
+            $('tg-link-box').style.display = 'none';
+            renderState();
+            showToast("Telegram отвязан", "error");
+        };
+        
         async function loadUserData() {
             if (!currentUser) return;
             let snap = await getDoc(doc(db, "users", currentUser.uid));
@@ -1964,7 +2016,17 @@
         <div class="user-bar">
             <div>Персонаж: <strong id="user-login"></strong></div>
             <div>Подписка: <span id="sub-countdown" style="color: var(--success); font-weight: bold;">--</span></div>
-            <button type="button" id="btn-logout" class="danger" style="width: auto; padding: 6px 14px; margin: 0;">Выйти</button>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <button type="button" id="btn-link-tg" class="secondary" style="width: auto; padding: 6px 14px; margin: 0; border-color: rgba(56, 189, 248, 0.45); color: #38bdf8;" onclick="openTgLinkBox()">✈️ Привязать TG</button>
+                <button type="button" id="btn-logout" class="danger" style="width: auto; padding: 6px 14px; margin: 0;">Выйти</button>
+            </div>
+        </div>
+        <div id="tg-link-box" class="card" style="display:none; border-color: rgba(56, 189, 248, 0.45); background: rgba(12, 25, 45, 0.92);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h2 style="margin:0; border:none; padding:0; color:#38bdf8;">✈️ Привязка и синхронизация с Telegram</h2>
+                <button type="button" class="secondary" style="width:auto; margin:0; padding:4px 10px;" onclick="document.getElementById('tg-link-box').style.display='none'">✕</button>
+            </div>
+            <div id="tg-link-content" style="font-size:0.95rem; line-height:1.5;">Загрузка...</div>
         </div>
 
         <div class="nav-tabs" id="main-nav-tabs">
