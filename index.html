@@ -616,7 +616,19 @@
             ['admin-log-user-filter', 'admin-log-type-filter', 'admin-log-sort', 'admin-log-limit'].forEach(id => $(id)?.addEventListener('change', () => { adminLogsPage = 1; renderAdminLogs(); }));
             $('admin-log-search')?.addEventListener('input', () => { adminLogsPage = 1; renderAdminLogs(); });
 
-            document.querySelectorAll('#tab-perekup .sub-btn').forEach(a => a.addEventListener('click', () => logAction("Переход в подраздел Перекупа", a.textContent.trim())));
+            document.querySelectorAll('#tab-perekup .sub-btn').forEach(a => a.addEventListener('click', (e) => {
+                let href = a.getAttribute('href') || '';
+                if (href.startsWith('#')) {
+                    let target = document.getElementById(href.slice(1));
+                    if (target) {
+                        e.preventDefault();
+                        document.querySelectorAll('#tab-perekup .sub-btn').forEach(x => x.classList.remove('active'));
+                        a.classList.add('active');
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+                logAction("Переход в подраздел Перекупа", a.textContent.trim());
+            }));
 
             const clicks = {
                 'btn-login': () => authAction(false),
