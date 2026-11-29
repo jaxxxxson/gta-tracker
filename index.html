@@ -1973,7 +1973,8 @@
             if (lvlObj.mode === 'custom') {
                 let customPrice = getCleanNumber('custom-theft-price');
                 if (customPrice <= 0) return showToast("Введите стоимость за авто!", "error");
-                userData.activeTheft = { level, carName: `Авто (${lvlObj.name})`, customPrice, bonusPercent: 0, startTime: Date.now() };
+                userData.activeTheft = {
+                source: 'web', level, carName: `Авто (${lvlObj.name})`, customPrice, bonusPercent: 0, startTime: Date.now() };
                 $('custom-theft-price').value = siteConfig.defaults.lowLevelTheftPrice > 0 ? fmt(siteConfig.defaults.lowLevelTheftPrice) : "";
             } else {
                 let car = getSelectedCar();
