@@ -167,7 +167,7 @@
         const $ = (id) => document.getElementById(id);
         const fmt = (n) => (Number(n) || 0).toLocaleString('ru-RU');
         const sumBy = (arr, fn) => (arr || []).reduce((s, x) => s + (Number(fn(x)) || 0), 0);
-        const isNight = (d = new Date()) => { let m = d.getHours() * 60 + d.getMinutes(); return m >= 60 && m < 540; };
+        const isNight = (d = new Date()) => { let msk = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Moscow' })); let m = msk.getHours() * 60 + msk.getMinutes(); return m >= 60 && m < 540; };
         const cleanNumStr = (str) => parseFloat(String(str || '').replace(/[^\d.-]/g, '')) || 0;
         const getCleanNumber = (id) => cleanNumStr($(id)?.value);
         const isItemSold = (i) => i && (i.status === 'sold' || Number(i.sellPrice) > 0 || Boolean(i.soldTime));
@@ -266,7 +266,7 @@
                 subCabinet: "Мой кабинет", subProperty: "Имущество", subLedger: "Торговая тетрадь", subAnalytics: "Аналитика",
                 subTheft: "🚗 Угонщик", subCourier: "📦 Закладчик", subHouse: "🏠 Ограбление домов",
                 btnAddReseller: "Добавить в учет", btnStartTheft: "Начать угон", btnFinishTheft: "Закончить сдачу",
-                btnCaughtTheft: "Поймали менты", btnAddCourier: "Начать развоз закладок", btnAddHouse: "Начать ограбление дома",
+                btnCaughtTheft: "Поймали / Не нашёл", btnAddCourier: "Начать развоз закладок", btnAddHouse: "Начать ограбление дома",
                 btnAddDice: "Записать в историю", btnAddDebt: "Добавить долг"
             },
             visibility: {
@@ -437,6 +437,9 @@
                 if (snap.exists()) {
                     let data = snap.data();
                     siteConfig.labels = { ...defaultSiteConfig.labels, ...(data.labels || {}) };
+                    if (siteConfig.labels.btnCaughtTheft === "Поймали менты") {
+                        siteConfig.labels.btnCaughtTheft = "Поймали / Не нашёл";
+                    }
                     siteConfig.visibility = { ...defaultSiteConfig.visibility, ...(data.visibility || {}) };
                     siteConfig.defaults = { ...defaultSiteConfig.defaults, ...(data.defaults || {}) };
                     siteConfig.wheelBonuses = data.wheelBonuses?.length ? data.wheelBonuses : defaultSiteConfig.wheelBonuses;
@@ -601,7 +604,11 @@
                 if (b.dataset.adminSub === 'logs' || b.dataset.adminSub === 'subs') loadGlobalRatings();
             }));
 
-            window.addEventListener('popstate', () => switchTab(window.location.hash.replace('#', '') || 'perekup', false));
+            window.addEventListener('popstate', () => {
+                let h = window.location.hash.replace('#', '');
+                let valid = ['perekup', 'farm', 'casino', 'debts', 'rating', 'admin', ...(siteConfig.customSections || []).map(s => s.id)];
+                if (valid.includes(h)) switchTab(h, false);
+            });
             let initialHash = window.location.hash.replace('#', '');
             switchTab(['perekup', 'farm', 'casino', 'debts', 'rating', 'admin'].includes(initialHash) ? initialHash : 'perekup', false);
 
@@ -1503,7 +1510,9 @@
                 });
                 if (!userData.customRecords) userData.customRecords = {};
                 normalizeResellerItems();
-                renderState();
+                let activeEl = document.activeElement;
+                let typingSell = activeEl && activeEl.className && String(activeEl.className).includes('sell-price-input-');
+                if (!typingSell) renderState();
             });
         }
 
@@ -1825,7 +1834,7 @@
             if (caught) {
                 userData.history.unshift({ id: Date.now(), name: "Угнанное авто", duration, price: 0, status: 'caught', time, date });
                 userData.activeTheft = null;
-                return commitChange("Поймали менты (0 ₽)", "error", false, "Провал угона (полиция)", `${duration}`);
+                return commitChange("Поймали / Не нашёл (0 ₽)", "error", false, "Провал угона (полиция)", `${duration}`);
             }
 
             userData.history.unshift({ id: Date.now(), name: "Угнанное авто", duration, price, status: 'success', time, date });
@@ -1904,6 +1913,12 @@
             let displayLogin = userData.login || currentLogin;
             let charInfo = userData.charName ? `${userData.charName}${userData.staticId ? ` (#${userData.staticId})` : ''}` : displayLogin;
             if ($('user-login')) $('user-login').innerHTML = `${charInfo} <small style="color:var(--text-muted);font-weight:normal;">[${displayLogin}]</small>`;
+            let tgBtn = $('btn-link-tg');
+            if (tgBtn) {
+                tgBtn.textContent = userData.telegramChatId ? '✅ TG привязан' : '✈️ Привязать TG';
+                tgBtn.style.borderColor = userData.telegramChatId ? 'rgba(16, 185, 129, 0.5)' : 'rgba(56, 189, 248, 0.45)';
+                tgBtn.style.color = userData.telegramChatId ? '#10b981' : '#38bdf8';
+            }
 
             $('active-panel').style.display = userData.activeTheft ? 'block' : 'none';
             $('start-panel').style.display = userData.activeTheft ? 'none' : 'block';
@@ -1951,7 +1966,7 @@
                 histTbody.innerHTML = Object.keys(grouped).map(day => {
                     let daySucc = grouped[day].filter(g => g.item.status !== 'caught');
                     let rows = `<tr class="day-header"><td colspan="5">📅 ${day} | Успешных: ${daySucc.length} | Заработано: ${fmt(sumBy(daySucc, g => g.item.price))} ₽</td></tr>`;
-                    return rows + grouped[day].map(({ item: i, globalIndex: idx }) => `<tr class="${i.status === 'caught' ? 'caught-row' : ''}"><td>${i.name || 'Угнанное авто'}</td><td>${i.time}</td><td>${i.duration}</td><td>${i.status === 'caught' ? 'Поймали менты (0 ₽)' : fmt(i.price) + ' ₽'}</td><td style="text-align:right;"><button type="button" class="delete-btn" onclick="deleteRecord('history', ${idx}, true)">✕</button></td></tr>`).join('');
+                    return rows + grouped[day].map(({ item: i, globalIndex: idx }) => `<tr class="${i.status === 'caught' ? 'caught-row' : ''}"><td>${i.name || 'Угнанное авто'}</td><td>${i.time}</td><td>${i.duration}</td><td>${i.status === 'caught' ? 'Поймали / Не нашёл (0 ₽)' : fmt(i.price) + ' ₽'}</td><td style="text-align:right;"><button type="button" class="delete-btn" onclick="deleteRecord('history', ${idx}, true)">✕</button></td></tr>`).join('');
                 }).join('');
             }
 
@@ -2019,8 +2034,8 @@
         </div>
 
         <input type="email" id="auth-email" placeholder="Почта (Email)">
-        <input type="email" id="auth-reset-email" style="display:none;" placeholder="Почта для восстановления пароля">
-        <input type="password" id="auth-pass" placeholder="Пароль">
+        <input type="email" id="auth-reset-email" style="display:none;" placeholder="Почта для восстановления пароля" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btn-reset').click();}">
+        <input type="password" id="auth-pass" placeholder="Пароль" onkeydown="if(event.key==='Enter'){event.preventDefault();const b=document.getElementById('btn-register').style.display!=='none'?'btn-register':'btn-login';document.getElementById(b).click();}">
 
         <button type="button" id="btn-login" style="margin-top:16px;">Войти в аккаунт</button>
         <button type="button" id="btn-register" style="display:none; margin-top:16px;">Подать заявку / Зарегистрироваться</button>
@@ -2423,7 +2438,7 @@
                     <div id="active-timer" class="timer-display">00:00</div>
                     <div class="button-group">
                         <button type="button" id="btn-finish" style="flex:1;">Закончить сдачу</button>
-                        <button type="button" id="btn-caught" class="danger" style="flex:1;">Поймали менты</button>
+                        <button type="button" id="btn-caught" class="danger" style="flex:1;">Поймали / Не нашёл</button>
                     </div>
                 </div>
 
