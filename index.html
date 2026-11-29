@@ -2,7 +2,14 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RO Helper">
+    <meta name="theme-color" content="#070b14">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icon.png">
     <title>Помощник Россия Онлайн (by jaxxxxson)</title>
     <style>
         :root {
@@ -122,6 +129,24 @@
         .toast.error { border-left-color: var(--danger); }
         @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
         @keyframes fadeOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100%); } }
+    
+        /* Адаптация под iPhone и экран Домой (PWA) */
+        body {
+            padding-top: max(20px, env(safe-area-inset-top));
+            padding-bottom: max(25px, env(safe-area-inset-bottom));
+            -webkit-tap-highlight-color: transparent;
+        }
+        @media (max-width: 768px) {
+            body { padding-left: 12px; padding-right: 12px; }
+            h1 { font-size: 1.65rem; margin-bottom: 20px; }
+            .card { padding: 16px; border-radius: 14px; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .nav-btn { padding: 11px 10px; font-size: 0.9rem; }
+            .sub-btn { padding: 8px 12px; font-size: 0.84rem; }
+            input, select, button { font-size: 16px !important; }
+            table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .user-bar { padding: 10px 14px; font-size: 0.9rem; }
+        }
     </style>
 
     <script type="module">
@@ -2723,5 +2748,25 @@
     </div>
 </div>
 
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+    // Удержание экрана активным во время таймеров на iPhone
+    let pwaWakeLock = null;
+    async function syncWakeLock() {
+        const hasTimer = ['active-panel', 'theft-cooldown-panel', 'active-courier-panel', 'active-house-panel']
+            .some(id => document.getElementById(id)?.style.display === 'block');
+        if (hasTimer && 'wakeLock' in navigator && !pwaWakeLock) {
+            try { pwaWakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+        } else if (!hasTimer && pwaWakeLock) {
+            try { await pwaWakeLock.release(); } catch (e) {}
+            pwaWakeLock = null;
+        }
+    }
+    setInterval(syncWakeLock, 3000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pwaWakeLock = null; syncWakeLock(); } });
+</script>
 </body>
 </html>
