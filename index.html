@@ -98,11 +98,6 @@
     }
     .msg.err { border-color: rgba(239,68,68,.5); color: #fca5a5; }
     .msg.ok { border-color: rgba(16,185,129,.5); color: #6ee7b7; }
-    .link-btn {
-      background: none; border: none; color: #93c5fd; padding: 0;
-      font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline;
-    }
-    .link-btn:hover { color: #bfdbfe; background: none; }
     .log-list { max-height: 360px; overflow-y: auto; font-size: 12px; }
     .log-item { padding: 7px 0; border-bottom: 1px solid rgba(37,48,71,.6); color: var(--muted); }
     .log-item strong { color: var(--text); }
@@ -120,7 +115,6 @@
       </div>
     </header>
 
-    <!-- Авторизация / Регистрация / Восстановление пароля -->
     <section class="card auth-box" id="authSection">
       <div class="tabs">
         <button type="button" class="nav-btn active" id="tabLogin">Вход</button>
@@ -128,7 +122,6 @@
         <button type="button" class="nav-btn" id="tabReset">Восстановить пароль</button>
       </div>
 
-      <!-- Вход по логину или email -->
       <form id="loginForm">
         <div style="margin-bottom:10px;">
           <label for="loginIdentifier">Логин или Email</label>
@@ -141,7 +134,6 @@
         <button type="submit" style="width:100%;">Войти</button>
       </form>
 
-      <!-- Регистрация -->
       <form id="registerForm" class="hidden">
         <div class="grid-2" style="gap:10px; margin-bottom:10px;">
           <div>
@@ -179,7 +171,6 @@
         <button type="submit" style="width:100%;">Зарегистрироваться</button>
       </form>
 
-      <!-- Восстановление пароля через почту -->
       <form id="resetForm" class="hidden">
         <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
           Введите почту, указанную при регистрации — отправим ссылку для восстановления пароля.
@@ -194,14 +185,12 @@
       <div id="authMessage" class="msg hidden"></div>
     </section>
 
-    <!-- Ожидание одобрения / блокировка -->
     <section class="card hidden" id="pendingSection">
       <div class="card-title">Статус аккаунта</div>
       <p id="pendingText" style="color:var(--muted); margin-bottom:12px;"></p>
       <button type="button" class="secondary" id="btnRefreshProfile">Проверить статус</button>
     </section>
 
-    <!-- Основной интерфейс -->
     <main id="appSection" class="hidden">
       <nav class="nav">
         <button type="button" class="nav-btn active" data-view="leaderboard">Таблица лидеров</button>
@@ -209,7 +198,6 @@
         <button type="button" class="nav-btn hidden" id="navAdmin" data-view="admin">Панель администратора</button>
       </nav>
 
-      <!-- Таблица лидеров -->
       <section class="card" id="view-leaderboard">
         <div class="card-title">Общий рейтинг пользователей</div>
         <div class="table-wrap">
@@ -231,7 +219,6 @@
         </div>
       </section>
 
-      <!-- Профиль -->
       <section class="card hidden" id="view-profile">
         <div class="card-title">Мой профиль</div>
         <div class="grid-2">
@@ -255,7 +242,6 @@
         </div>
       </section>
 
-      <!-- Панель администратора -->
       <section class="hidden" id="view-admin">
         <div class="card">
           <div class="card-title">Пользователи, заявки, статусы и подписки</div>
@@ -298,7 +284,7 @@
       createUserWithEmailAndPassword, sendPasswordResetEmail, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, doc, getDoc, setDoc, updateDoc, addDoc,
+      getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc,
       collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, increment
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -595,6 +581,7 @@
         const initialProfile = {
           uid: currentUser.uid,
           login: baseLogin,
+          loginLower: baseLogin.toLowerCase(),
           email: currentUser.email || "",
           firstName: "",
           lastName: "",
@@ -650,7 +637,6 @@
     el("tabRegister").onclick = () => setAuthTab("register");
     el("tabReset").onclick = () => setAuthTab("reset");
 
-    // Вход по логину или email
     el("loginForm").onsubmit = async (e) => {
       e.preventDefault();
       const rawId = el("loginIdentifier").value.trim();
@@ -678,7 +664,6 @@
       }
     };
 
-    // Регистрация: логин, почта, имя, фамилия персонажа, статик, пароль
     el("registerForm").onsubmit = async (e) => {
       e.preventDefault();
       const login = el("regLogin").value.trim();
@@ -723,7 +708,6 @@
       }
     };
 
-    // Восстановление пароля по почте
     el("resetForm").onsubmit = async (e) => {
       e.preventDefault();
       const email = el("resetEmail").value.trim();
