@@ -934,7 +934,12 @@
             renderList('pending-requests-list', reqArr, "Новых заявок на регистрацию нет", 4, (r, idx) => `
                 <tr>
                     <td><strong style="color:var(--accent);">${r.email || r.login}</strong><br><small style="color:var(--text-muted);">${formatTsDateTime(r.requestedAt)}</small></td>
-                    <td><strong>${r.charName || '—'}</strong> ${r.staticId ? `<span class="static-badge">#${r.staticId}</span>` : ''}</td>
+                    <td>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <input type="text" class="inline-input" id="req-name-${idx}" value="${esc(r.charName || '')}" placeholder="Имя Фамилия" style="flex:2; min-width:130px;">
+                            <input type="text" class="inline-input" id="req-static-${idx}" value="${esc(r.staticId || '')}" placeholder="Статик" style="flex:1; min-width:75px;">
+                        </div>
+                    </td>
                     <td><input type="number" class="inline-input" id="req-days-${idx}" value="3" step="0.5" min="0.5" style="width:90px;"></td>
                     <td style="text-align:right;white-space:nowrap;">
                         <button type="button" class="success-btn" style="width:auto;padding:7px 12px;font-size:0.82rem;margin:0;" onclick="approveRegistrationRequest('${r.login}', ${idx})">✅ Одобрить</button>
@@ -960,7 +965,9 @@
                 renderAllowedUsersList();
                 renderAdminUsersProfiles();
                 await updateSystemConfigMaps({ allowedUsersMap: allowedMap, pendingRequestsMap: pendingMap });
-                if (reqInfo?.uid) await setDoc(doc(db, "users", reqInfo.uid), { status: "approved" }, { merge: true });
+                let fixedName = $(`req-name-${idx}`)?.value.trim() || reqInfo?.charName || "";
+                let fixedStatic = $(`req-static-${idx}`)?.value.trim().replace(/^#/, '') || reqInfo?.staticId || "";
+                if (reqInfo?.uid) await setDoc(doc(db, "users", reqInfo.uid), { status: "approved", charName: fixedName, staticId: fixedStatic }, { merge: true });
                 showToast(`Заявка «${login}» одобрена на ${days} дн.!`);
                 loadGlobalRatings();
             } catch (e) { showToast("Ошибка: " + e.message, "error"); }
@@ -1142,7 +1149,13 @@
                         if (dVal > 0) {
                             map[loginKey] = Date.now() + (dVal * 86400000);
                             delete pendingMap[loginKey];
-                        } else delete map[loginKey];
+                        } else {
+                            delete map[loginKey];
+                            if (pendingMap[loginKey]) {
+                                pendingMap[loginKey].charName = charName;
+                                pendingMap[loginKey].staticId = staticId;
+                            }
+                        }
                     }
                     await updateSystemConfigMaps({ allowedUsersMap: map, pendingRequestsMap: pendingMap });
                 }
