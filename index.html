@@ -252,10 +252,8 @@
         window.formatMoneyInput = function(input) {
             let v = input.value.replace(/\D/g, '');
             input.value = v ? Number(v).toLocaleString('ru-RU') : "";
-            if (input.id === 'custom-theft-price') updateCarInfo();
         };
 
-        const carDef = (name, day = 65625, night = 46875) => ({ name, day, night });
         const defaultSiteConfig = {
             openRegistration: true,
             labels: {
@@ -267,7 +265,7 @@
                 tabPerekup: "📈 Перекуп", tabFarm: "💰 Фарм", tabCasino: "🎰 Казино", tabDebts: "💸 Долги", tabRating: "🏆 Рейтинг",
                 subCabinet: "Мой кабинет", subProperty: "Имущество", subLedger: "Торговая тетрадь", subAnalytics: "Аналитика",
                 subTheft: "🚗 Угонщик", subCourier: "📦 Закладчик", subHouse: "🏠 Ограбление домов",
-                btnAddReseller: "Добавить в учет", btnStartTheft: "Начать поиск / угон", btnFinishTheft: "Закончить сдачу",
+                btnAddReseller: "Добавить в учет", btnStartTheft: "Начать угон", btnFinishTheft: "Закончить сдачу",
                 btnCaughtTheft: "Поймали менты", btnAddCourier: "Начать развоз закладок", btnAddHouse: "Начать ограбление дома",
                 btnAddDice: "Записать в историю", btnAddDebt: "Добавить долг"
             },
@@ -279,23 +277,7 @@
             defaults: { courierPrice: 0, houseAmount: 0, lowLevelTheftPrice: 0, diceBet: 0 },
             wheelBonuses: [20, 25, 30, 35],
             customSections: [],
-            theftLevels: {
-                "1-6": { name: "1-6 уровень", mode: "custom", cars: [] },
-                "7": {
-                    name: "7 уровень",
-                    mode: "list",
-                    cars: [
-                        carDef("Angelholm Gesko"), carDef("Angelholm RG-R"), carDef("Angelholm Selip-CC850"),
-                        carDef("Daimler-AMX SL R232", 18900, 13500), carDef("Ferruccio Rewuelto"), carDef("Ferruccio Siun"),
-                        carDef("Ferruccio Verano"), carDef("Leslie 720-S", 36750, 26250), carDef("Leslie Alex"),
-                        carDef("Leslie Ayrton"), carDef("Leslie P1"), carDef("Maranello 488", 32725, 23375),
-                        carDef("Maranello F12 Verleenetta", 41650, 28325), carDef("Maranello FXX-K"), carDef("Maranello LaMaranello"),
-                        carDef("Maranello Timucua SP3"), carDef("Molsheim Atlantick"), carDef("Molsheim Formula"),
-                        carDef("Molsheim Shiron"), carDef("Molsheim Vivo"), carDef("Molsheim Weyron"),
-                        carDef("Wayn GT"), carDef("Wurttem 918 Spyder"), carDef("York Bamford DBX", 45500, 32500)
-                    ]
-                }
-            }
+            theftLevels: {}
         };
 
         let siteConfig = JSON.parse(JSON.stringify(defaultSiteConfig));
@@ -459,7 +441,6 @@
                     siteConfig.defaults = { ...defaultSiteConfig.defaults, ...(data.defaults || {}) };
                     siteConfig.wheelBonuses = data.wheelBonuses?.length ? data.wheelBonuses : defaultSiteConfig.wheelBonuses;
                     siteConfig.customSections = data.customSections || [];
-                    siteConfig.theftLevels = data.theftLevels || defaultSiteConfig.theftLevels;
                 } else {
                     await setDoc(doc(db, "system", "siteConfig"), siteConfig);
                 }
@@ -516,22 +497,7 @@
             if (D.lowLevelTheftPrice > 0 && !$('custom-theft-price').value) $('custom-theft-price').value = fmt(D.lowLevelTheftPrice);
             if (D.diceBet > 0 && !$('dice-amount').value) $('dice-amount').value = fmt(D.diceBet);
 
-            let bSel = $('wheel-bonus-select');
-            if (bSel) {
-                let curB = bSel.value;
-                bSel.innerHTML = '';
-                siteConfig.wheelBonuses.forEach(p => bSel.add(new Option(`+${p}% к оплате`, p)));
-                if (curB && siteConfig.wheelBonuses.includes(Number(curB))) bSel.value = curB;
-            }
-
-            let levelSel = $('level-select'), prevLvl = levelSel.value;
-            levelSel.innerHTML = '';
-            Object.keys(siteConfig.theftLevels).forEach(k => levelSel.add(new Option(siteConfig.theftLevels[k].name, k)));
-            if (prevLvl && siteConfig.theftLevels[prevLvl]) levelSel.value = prevLvl;
-            else if (siteConfig.theftLevels["7"]) levelSel.value = "7";
-
             renderDynamicCustomSections();
-            updateCarList();
             renderState();
             if (currentLogin === ADMIN_LOGIN) renderAdminEditor();
         }
@@ -639,11 +605,7 @@
             let initialHash = window.location.hash.replace('#', '');
             switchTab(['perekup', 'farm', 'casino', 'debts', 'rating', 'admin'].includes(initialHash) ? initialHash : 'perekup', false);
 
-            $('level-select').addEventListener('change', () => { updateCarList(); logAction("Выбран уровень угона", $('level-select').value); });
-            $('car-select').addEventListener('change', () => { updateCarInfo(); logAction("Выбран авто в списке", $('car-select').value); });
-            $('wheel-bonus-select').addEventListener('change', () => { updateCarInfo(); logAction("Выбран процент бонуса колеса", `+${$('wheel-bonus-select').value}%`); });
             $('reseller-sort').addEventListener('change', () => { renderState(); logAction("Изменена сортировка перекупа", $('reseller-sort').value); });
-            $('admin-level-picker').addEventListener('change', renderAdminCarsList);
 
             $('admin-users-status-filter')?.addEventListener('change', renderAdminUsersProfiles);
             $('admin-users-search')?.addEventListener('input', renderAdminUsersProfiles);
@@ -684,10 +646,6 @@
                 'btn-ledger-next': () => { ledgerPage++; renderResellerLedger(); },
                 'btn-logs-prev': () => { if (adminLogsPage > 1) { adminLogsPage--; renderAdminLogs(); } },
                 'btn-logs-next': () => { adminLogsPage++; renderAdminLogs(); },
-                'btn-admin-save-level': adminSaveLevelSettings,
-                'btn-admin-add-level': adminCreateNewLevel,
-                'btn-admin-delete-level': adminDeleteLevel,
-                'btn-admin-add-car': adminAddCarToLevel,
                 'btn-admin-save-labels': adminSaveLabelsAndBonuses,
                 'btn-admin-add-custom-sec': adminCreateCustomSection,
                 'btn-admin-refresh-logs': loadGlobalRatings,
@@ -751,10 +709,9 @@
                 let now = new Date(), night = isNight(now), st = $('time-status');
                 if ($('msk-time')) $('msk-time').textContent = now.toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
                 if (st) {
-                    st.textContent = night ? "🌙 Ночь (пониженная цена)" : "☀️ День (обычная цена)";
+                    st.textContent = night ? "🌙 Ночь" : "☀️ День";
                     st.style.color = night ? "#3b82f6" : "#10b981";
                 }
-                updateCarInfo();
             }, 1000);
         });
 
@@ -1192,12 +1149,6 @@
         };
 
         function renderAdminEditor() {
-            let picker = $('admin-level-picker'), prev = picker.value;
-            picker.innerHTML = '';
-            Object.keys(siteConfig.theftLevels).forEach(k => picker.add(new Option(`${siteConfig.theftLevels[k].name} (ключ: ${k})`, k)));
-            if (prev && siteConfig.theftLevels[prev]) picker.value = prev;
-            renderAdminCarsList();
-
             let L = siteConfig.labels, V = siteConfig.visibility, D = siteConfig.defaults;
             $('adm-lbl-title').value = L.siteTitle || "";
             $('adm-ph-charname').value = L.authCharNamePlaceholder || "";
@@ -1218,7 +1169,6 @@
             $('adm-def-house').value = D.houseAmount || 0;
             $('adm-def-lowtheft').value = D.lowLevelTheftPrice || 0;
             $('adm-def-dice').value = D.diceBet || 0;
-            $('adm-wheel-bonuses').value = (siteConfig.wheelBonuses || []).join(', ');
             renderAdminCustomSectionsList();
         }
 
@@ -1276,89 +1226,11 @@
             await saveSiteConfigToDb("Раздел удален!");
         };
 
-        function renderAdminCarsList() {
-            let lvlKey = $('admin-level-picker').value, lvl = siteConfig.theftLevels[lvlKey];
-            if (!lvl) return;
-            $('admin-level-name').value = lvl.name;
-            $('admin-level-mode').value = lvl.mode || 'list';
-            $('admin-cars-box').style.display = lvl.mode === 'custom' ? 'none' : 'block';
-
-            let cars = [...(lvl.cars || [])].sort((a, b) => a.name.localeCompare(b.name));
-            renderList('admin-cars-list', cars, "В этом уровне пока нет машин", 4, (c, idx) => `
-                <tr>
-                    <td><input type="text" class="inline-input" id="adm-car-name-${idx}" value="${c.name}"></td>
-                    <td><input type="number" class="inline-input" id="adm-car-day-${idx}" value="${c.day}"></td>
-                    <td><input type="number" class="inline-input" id="adm-car-night-${idx}" value="${c.night}"></td>
-                    <td style="text-align:right;white-space:nowrap;">
-                        <button type="button" style="width:auto;padding:6px 10px;font-size:0.8rem;margin:0;" onclick="adminUpdateCar('${lvlKey}', '${c.name.replace(/'/g, "\\'")}', ${idx})">💾</button>
-                        <button type="button" class="delete-btn" onclick="adminRemoveCar('${lvlKey}', '${c.name.replace(/'/g, "\\'")}')" title="Удалить авто">✕</button>
-                    </td>
-                </tr>
-            `);
-        }
-
         async function saveSiteConfigToDb(msg = "Настройки сайта сохранены!") {
             await setDoc(doc(db, "system", "siteConfig"), siteConfig);
             applySiteConfig();
             showToast(msg);
         }
-
-        async function adminSaveLevelSettings() {
-            let key = $('admin-level-picker').value;
-            if (!siteConfig.theftLevels[key]) return;
-            siteConfig.theftLevels[key].name = $('admin-level-name').value.trim() || key;
-            siteConfig.theftLevels[key].mode = $('admin-level-mode').value;
-            await saveSiteConfigToDb("Настройки уровня обновлены!");
-        }
-
-        async function adminCreateNewLevel() {
-            let key = prompt("Введите короткий код уровня (например: 6 или 8):");
-            if (!key) return;
-            key = key.trim();
-            let name = prompt("Введите отображаемое название уровня:", `${key} уровень`);
-            if (!name) return;
-            siteConfig.theftLevels[key] = { name: name.trim(), mode: "list", cars: [] };
-            await saveSiteConfigToDb(`Уровень «${name}» создан!`);
-            $('admin-level-picker').value = key;
-            renderAdminCarsList();
-        }
-
-        async function adminDeleteLevel() {
-            let key = $('admin-level-picker').value;
-            if (Object.keys(siteConfig.theftLevels).length <= 1) return showToast("Нельзя удалить последний уровень!", "error");
-            if (!confirm(`Удалить уровень «${siteConfig.theftLevels[key].name}»?`)) return;
-            delete siteConfig.theftLevels[key];
-            await saveSiteConfigToDb("Уровень удален!");
-        }
-
-        async function adminAddCarToLevel() {
-            let key = $('admin-level-picker').value, name = $('adm-new-car-name').value.trim();
-            let day = getCleanNumber('adm-new-car-day'), night = getCleanNumber('adm-new-car-night');
-            if (!name || day <= 0 || night <= 0) return showToast("Заполните название, дневную и ночную цену!", "error");
-
-            let cars = siteConfig.theftLevels[key].cars || [];
-            let existing = cars.find(c => c.name.toLowerCase() === name.toLowerCase());
-            if (existing) { existing.day = day; existing.night = night; }
-            else cars.push({ name, day, night });
-
-            siteConfig.theftLevels[key].cars = cars;
-            $('adm-new-car-name').value = ""; $('adm-new-car-day').value = ""; $('adm-new-car-night').value = "";
-            await saveSiteConfigToDb(`Авто «${name}» добавлено!`);
-        }
-
-        window.adminUpdateCar = async function(lvlKey, oldName, idx) {
-            let item = (siteConfig.theftLevels[lvlKey]?.cars || []).find(c => c.name === oldName);
-            if (!item) return;
-            item.name = $(`adm-car-name-${idx}`).value.trim() || oldName;
-            item.day = parseFloat($(`adm-car-day-${idx}`).value) || 0;
-            item.night = parseFloat($(`adm-car-night-${idx}`).value) || 0;
-            await saveSiteConfigToDb(`Авто «${item.name}» обновлено!`);
-        };
-
-        window.adminRemoveCar = async function(lvlKey, carName) {
-            siteConfig.theftLevels[lvlKey].cars = (siteConfig.theftLevels[lvlKey].cars || []).filter(c => c.name !== carName);
-            await saveSiteConfigToDb(`Авто «${carName}» удалено!`);
-        };
 
         async function adminSaveLabelsAndBonuses() {
             siteConfig.labels.siteTitle = $('adm-lbl-title').value.trim() || "Помощник Россия Онлайн";
@@ -1383,8 +1255,6 @@
                 diceBet: parseFloat($('adm-def-dice').value) || 0
             };
 
-            let bonuses = $('adm-wheel-bonuses').value.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x) && x > 0);
-            if (bonuses.length) siteConfig.wheelBonuses = bonuses;
             await saveSiteConfigToDb("Все кнопки, разделы и стоимости сохранены!");
         }
 
@@ -1451,9 +1321,9 @@
                 (u.activityLogs || []).forEach(entry => pushUnique(l, entry.id, entry.date, entry.time, entry.action, entry.details));
                 if (u.activeTheft) {
                     let stDate = new Date(u.activeTheft.startTime);
-                    pushUnique(l, u.activeTheft.startTime, stDate.toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' }), stDate.toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' }), "🚨 В процессе угона", `${u.activeTheft.carName} (${u.activeTheft.level} ур.)`, 'theft');
+                    pushUnique(l, u.activeTheft.startTime, stDate.toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' }), stDate.toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' }), "🚨 В процессе угона", `${fmt(u.activeTheft.price)} ₽`, 'theft');
                 }
-                (u.history || []).forEach(h => pushUnique(l, h.id || 0, h.date, h.time, h.status === 'caught' ? "🚓 Провал угона (полиция)" : "🚗 Сдача авто (Угонщик)", `${h.name}: ${h.status === 'caught' ? '0 ₽' : '+' + fmt(h.price) + ' ₽'} (${h.duration || '—'})`, 'theft'));
+                (u.history || []).forEach(h => pushUnique(l, h.id || 0, h.date, h.time, h.status === 'caught' ? "🚓 Провал угона (полиция)" : "🚗 Сдача авто (Угонщик)", `${h.status === 'caught' ? '0 ₽' : '+' + fmt(h.price) + ' ₽'} (${h.duration || '—'})`, 'theft'));
                 (u.resellerItems || []).forEach(r => {
                     let buyTs = Number(r.startTime) || Number(r.id) || 0, buyD = buyTs > 1000000000000 ? new Date(buyTs) : null;
                     pushUnique(l, buyTs, buyD ? buyD.toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' }) : '—', buyD ? buyD.toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' }) : '—', "📈 Покупка вещи (Перекуп)", `${r.name} за ${fmt(r.buyPrice)} ₽`, 'perekup');
@@ -1546,63 +1416,6 @@
                 }
             } catch (err) { showToast("Ошибка: " + err.message, "error"); }
         };
-
-        window.toggleWheelBonus = function(cb) {
-            if (cb.checked && $('custom-price-check')) { $('custom-price-check').checked = false; $('custom-price-box').style.display = 'none'; }
-            $('wheel-bonus-select-box').style.display = cb.checked ? 'block' : 'none';
-            updateCarInfo();
-            logAction("Переключен бонус колеса казино", cb.checked ? "Включен" : "Выключен");
-        };
-
-        window.toggleCustomPrice = function(cb) {
-            if (cb.checked && $('wheel-bonus-check')) { $('wheel-bonus-check').checked = false; $('wheel-bonus-select-box').style.display = 'none'; }
-            $('custom-price-box').style.display = cb.checked ? 'block' : 'none';
-            updateCarInfo();
-            logAction("Переключен ввод своей цены (Угон)", cb.checked ? "Включен" : "Выключен");
-        };
-
-        const getCurrentLevelObj = () => siteConfig.theftLevels[$('level-select')?.value] || siteConfig.theftLevels["7"] || { mode: 'custom', cars: [] };
-        const getActiveBonusPercent = () => (getCurrentLevelObj().mode === 'custom' || $('custom-price-check')?.checked) ? 0 : ($('wheel-bonus-check')?.checked ? (parseInt($('wheel-bonus-select').value) || 0) : 0);
-
-        function updateCarList() {
-            let lvl = getCurrentLevelObj(), isListMode = lvl.mode === 'list';
-            $('car-select-box').style.display = isListMode ? 'block' : 'none';
-            $('wheel-bonus-container').style.display = isListMode ? 'block' : 'none';
-            $('custom-price-check-container').style.display = isListMode ? 'block' : 'none';
-            $('custom-price-box').style.display = (!isListMode || $('custom-price-check')?.checked) ? 'block' : 'none';
-
-            if (isListMode) {
-                let carSel = $('car-select'), prevCar = carSel.value;
-                carSel.innerHTML = '';
-                let sorted = [...(lvl.cars || [])].sort((a, b) => a.name.localeCompare(b.name));
-                sorted.forEach(c => carSel.add(new Option(c.name, c.name)));
-                if (prevCar && sorted.some(c => c.name === prevCar)) carSel.value = prevCar;
-            }
-            updateCarInfo();
-        }
-
-        const getSelectedCar = () => {
-            let cars = getCurrentLevelObj().cars || [];
-            return cars.find(c => c.name === $('car-select')?.value) || cars[0];
-        };
-
-        function updateCarInfo() {
-            let info = $('selected-car-info'), lvl = getCurrentLevelObj();
-            if (!info || lvl.mode === 'custom') { if (info) info.textContent = ""; return; }
-            let car = getSelectedCar();
-            if (!car) { info.textContent = ""; return; }
-
-            if ($('custom-price-check')?.checked) {
-                let customVal = getCleanNumber('custom-theft-price');
-                info.innerHTML = customVal > 0 ? `Своя цена оплаты: <strong style="color:var(--accent);">${fmt(customVal)} ₽</strong>` : `Введите свою сумму оплаты в поле выше`;
-                return;
-            }
-            let night = isNight(), basePrice = night ? car.night : car.day, bonusPct = getActiveBonusPercent();
-            let finalPrice = Math.round(basePrice * (1 + bonusPct / 100));
-            info.innerHTML = bonusPct > 0
-                ? `Текущая цена (${night ? 'ночь' : 'день'} + бонус ${bonusPct}%): <strong style="color:var(--success);">${fmt(finalPrice)} ₽</strong> <small style="color:var(--text-muted);">(база: ${fmt(basePrice)} ₽)</small>`
-                : `Текущая цена (${night ? 'ночь' : 'день'}): <strong>${fmt(basePrice)} ₽</strong>`;
-        }
 
         async function authAction(isReg) {
             let rawEmail = $('auth-email').value.trim().toLowerCase();
@@ -1906,56 +1719,40 @@
             await commitChange(result === 'win' ? `Победа: +${fmt(amount)} ₽` : `Проигрыш: -${fmt(amount)} ₽`, result === 'win' ? 'success' : 'error', true, "Игра в кости (Казино)", `${result === 'win' ? 'Победа' : 'Проигрыш'} ${fmt(amount)} ₽`);
         }
 
+        // Угонщик: только ручной ввод суммы за машину
         async function startTheft() {
             unlockAudio();
-            let level = $('level-select')?.value || "7", lvlObj = getCurrentLevelObj();
-            if (lvlObj.mode === 'custom') {
-                let customPrice = getCleanNumber('custom-theft-price');
-                if (customPrice <= 0) return showToast("Введите стоимость за авто!", "error");
-                userData.activeTheft = { level, carName: `Авто (${lvlObj.name})`, customPrice, bonusPercent: 0, startTime: Date.now() };
-                $('custom-theft-price').value = siteConfig.defaults.lowLevelTheftPrice > 0 ? fmt(siteConfig.defaults.lowLevelTheftPrice) : "";
-            } else {
-                let car = getSelectedCar();
-                if (!car) return showToast("Выберите автомобиль из списка!", "error");
-                if ($('custom-price-check')?.checked) {
-                    let customPrice = getCleanNumber('custom-theft-price');
-                    if (customPrice <= 0) return showToast("Введите свою сумму оплаты за авто!", "error");
-                    userData.activeTheft = { level, carName: car.name, customPrice, bonusPercent: 0, startTime: Date.now() };
-                    $('custom-theft-price').value = "";
-                } else {
-                    userData.activeTheft = { level, carName: car.name, bonusPercent: getActiveBonusPercent(), startTime: Date.now() };
-                }
-            }
+            let price = getCleanNumber('custom-theft-price');
+            if (price <= 0) return showToast("Введите сумму за машину!", "error");
+            userData.activeTheft = {
+                carName: "Угнанное авто",
+                price,
+                startTime: Date.now()
+            };
+            $('custom-theft-price').value = "";
             userData.theftCooldownEnd = null;
             document.title = DEFAULT_PAGE_TITLE;
-            await commitChange(`Угон начат: ${userData.activeTheft.carName}`, "success", false, "Старт угона", `${userData.activeTheft.carName} (${level} ур.)`);
+            await commitChange(`Угон начат (${fmt(price)} ₽)`, "success", false, "Старт угона", `${fmt(price)} ₽`);
         }
 
         async function endTheft(caught = false) {
             if (!userData.activeTheft) return showToast("Нет активного угона!", "error");
             unlockAudio();
             let sec = Math.max(0, Math.floor((Date.now() - (Number(userData.activeTheft.startTime) || Date.now())) / 1000));
-            let name = userData.activeTheft.carName || "Авто", level = userData.activeTheft.level || "7";
-            let customPrice = Number(userData.activeTheft.customPrice) || 0, bonusPct = Number(userData.activeTheft.bonusPercent) || 0;
+            let price = Number(userData.activeTheft.price) || 0;
             let duration = `${Math.floor(sec / 60)} мин ${sec % 60} сек`, { shortTime: time, date } = getMskNow();
             if (!Array.isArray(userData.history)) userData.history = [];
 
             if (caught) {
-                userData.history.unshift({ id: Date.now(), name, level, duration, price: 0, status: 'caught', time, date });
+                userData.history.unshift({ id: Date.now(), name: "Угнанное авто", duration, price: 0, status: 'caught', time, date });
                 userData.activeTheft = null;
-                return commitChange("Поймали менты (0 ₽)", "error", false, "Провал угона (полиция)", `${name} (${duration})`);
+                return commitChange("Поймали менты (0 ₽)", "error", false, "Провал угона (полиция)", `${duration}`);
             }
 
-            let lvlCars = siteConfig.theftLevels?.[level]?.cars || defaultSiteConfig.theftLevels["7"].cars;
-            let foundCar = lvlCars.find(c => c.name === name) || defaultSiteConfig.theftLevels["7"].cars.find(c => c.name === name);
-            let baseCarPrice = foundCar ? (isNight() ? Number(foundCar.night) : Number(foundCar.day)) : 0;
-            let price = customPrice > 0 ? customPrice : Math.round(baseCarPrice * (1 + bonusPct / 100));
-            let displayCarName = bonusPct > 0 ? `${name} (+${bonusPct}%)` : (customPrice > 0 && siteConfig.theftLevels?.[level]?.mode !== 'custom' ? `${name} (своя цена)` : name);
-
-            userData.history.unshift({ id: Date.now(), name: displayCarName, level, duration, price, status: 'success', time, date });
+            userData.history.unshift({ id: Date.now(), name: "Угнанное авто", duration, price, status: 'success', time, date });
             userData.activeTheft = null;
             userData.theftCooldownEnd = Date.now() + THEFT_COOLDOWN_MS;
-            await commitChange(`Авто сдано! +${fmt(price)} ₽ (Пауза 10 мин)`, "success", true, "Успешная сдача угона", `${displayCarName}: +${fmt(price)} ₽ (${duration})`);
+            await commitChange(`Авто сдано! +${fmt(price)} ₽ (Пауза 10 мин)`, "success", true, "Успешная сдача угона", `+${fmt(price)} ₽ (${duration})`);
         }
 
         async function clearTheftCooldown() {
@@ -2032,9 +1829,7 @@
             $('active-panel').style.display = userData.activeTheft ? 'block' : 'none';
             $('start-panel').style.display = userData.activeTheft ? 'none' : 'block';
             if (userData.activeTheft) {
-                let bonusStr = userData.activeTheft.bonusPercent ? ` [Бонус +${userData.activeTheft.bonusPercent}%]` : '';
-                let priceInfo = userData.activeTheft.customPrice ? ` — ${fmt(userData.activeTheft.customPrice)} ₽` : ` (${userData.activeTheft.level} ур.)${bonusStr}`;
-                $('active-car-name').textContent = `${userData.activeTheft.carName}${priceInfo}`;
+                $('active-car-name').textContent = `${fmt(userData.activeTheft.price || 0)} ₽`;
             }
 
             $('active-courier-panel').style.display = userData.activeCourier ? 'block' : 'none';
@@ -2077,7 +1872,7 @@
                 histTbody.innerHTML = Object.keys(grouped).map(day => {
                     let daySucc = grouped[day].filter(g => g.item.status !== 'caught');
                     let rows = `<tr class="day-header"><td colspan="5">📅 ${day} | Успешных: ${daySucc.length} | Заработано: ${fmt(sumBy(daySucc, g => g.item.price))} ₽</td></tr>`;
-                    return rows + grouped[day].map(({ item: i, globalIndex: idx }) => `<tr class="${i.status === 'caught' ? 'caught-row' : ''}"><td>${(i.name || '').includes('ур.') ? i.name : `${i.name} (${i.level} ур.)`}</td><td>${i.time}</td><td>${i.duration}</td><td>${i.status === 'caught' ? 'Поймали менты (0 ₽)' : fmt(i.price) + ' ₽'}</td><td style="text-align:right;"><button type="button" class="delete-btn" onclick="deleteRecord('history', ${idx}, true)">✕</button></td></tr>`).join('');
+                    return rows + grouped[day].map(({ item: i, globalIndex: idx }) => `<tr class="${i.status === 'caught' ? 'caught-row' : ''}"><td>${i.name || 'Угнанное авто'}</td><td>${i.time}</td><td>${i.duration}</td><td>${i.status === 'caught' ? 'Поймали менты (0 ₽)' : fmt(i.price) + ' ₽'}</td><td style="text-align:right;"><button type="button" class="delete-btn" onclick="deleteRecord('history', ${idx}, true)">✕</button></td></tr>`).join('');
                 }).join('');
             }
 
@@ -2169,11 +1964,11 @@
             <a href="#admin" class="nav-btn" id="nav-admin" data-tab="admin" style="display:none; border-color: rgba(245, 158, 11, 0.5);">👑 Админ-панель</a>
         </div>
 
+        <!-- Раздел Админ-панель -->
         <div id="tab-admin" class="tab-content">
             <div class="sub-tabs">
                 <div class="sub-tabs-links">
                     <button type="button" class="sub-btn admin-sub active" data-admin-sub="subs">🔑 Подписки и Заявки</button>
-                    <button type="button" class="sub-btn admin-sub" data-admin-sub="cars">🚗 Авто и Уровни</button>
                     <button type="button" class="sub-btn admin-sub" data-admin-sub="fields">🗂 Разделы, Кнопки и Цены</button>
                     <button type="button" class="sub-btn admin-sub" data-admin-sub="logs">📋 Логи игроков</button>
                 </div>
@@ -2257,37 +2052,6 @@
                 </div>
             </div>
 
-            <div id="admin-sub-cars" class="admin-content">
-                <div class="card admin-card">
-                    <h2>🚗 Редактор уровней угона и автомобилей</h2>
-                    <div style="display:flex; gap:10px; align-items:center;">
-                        <select id="admin-level-picker" style="margin-top:0; flex:1;"></select>
-                        <button type="button" id="btn-admin-add-level" class="secondary" style="width:auto; margin-top:0;">➕ Новый уровень</button>
-                        <button type="button" id="btn-admin-delete-level" class="danger" style="width:auto; margin-top:0;">🗑 Удалить</button>
-                    </div>
-                    <div class="grid-2" style="margin-top:15px;">
-                        <div><label style="font-size:0.85rem; color:var(--text-muted);">Название уровня:</label><input type="text" id="admin-level-name"></div>
-                        <div><label style="font-size:0.85rem; color:var(--text-muted);">Режим работы уровня:</label><select id="admin-level-mode"><option value="list">Список автомобилей с ценами День/Ночь</option><option value="custom">Ручной ввод суммы оплаты игроком</option></select></div>
-                    </div>
-                    <button type="button" id="btn-admin-save-level" style="margin-top:15px;">💾 Сохранить параметры уровня</button>
-                </div>
-
-                <div class="card admin-card" id="admin-cars-box">
-                    <h2>➕ Добавить автомобиль в выбранный уровень</h2>
-                    <div class="grid-3">
-                        <input type="text" id="adm-new-car-name" placeholder="Название авто">
-                        <input type="text" id="adm-new-car-day" placeholder="Цена Днем (₽)" oninput="formatMoneyInput(this)">
-                        <input type="text" id="adm-new-car-night" placeholder="Цена Ночью (₽)" oninput="formatMoneyInput(this)">
-                    </div>
-                    <button type="button" id="btn-admin-add-car" style="margin-top:12px;">Добавить автомобиль</button>
-                    <h3 style="margin-top:25px; font-size:1rem;">Список машин уровня:</h3>
-                    <table>
-                        <thead><tr><th>Название авто</th><th>Днем (₽)</th><th>Ночью (₽)</th><th style="width:90px;">Действие</th></tr></thead>
-                        <tbody id="admin-cars-list"></tbody>
-                    </table>
-                </div>
-            </div>
-
             <div id="admin-sub-fields" class="admin-content">
                 <div class="card admin-card">
                     <h2>➕ Конструктор новых разделов и подразделов</h2>
@@ -2356,16 +2120,12 @@
                         <div><small style="color:var(--text-muted);">Добавить долг:</small><input type="text" id="adm-btnAddDebt"></div>
                     </div>
 
-                    <h3 style="margin-top:20px; font-size:0.95rem; color:var(--accent);">Стоимости по умолчанию и бонусы колеса:</h3>
+                    <h3 style="margin-top:20px; font-size:0.95rem; color:var(--accent);">Стоимости по умолчанию:</h3>
                     <div class="grid-2">
                         <div><small style="color:var(--text-muted);">Цена 1 закладки (0 = пусто):</small><input type="number" id="adm-def-courier"></div>
                         <div><small style="color:var(--text-muted);">Сумма за дом (0 = пусто):</small><input type="number" id="adm-def-house"></div>
-                        <div><small style="color:var(--text-muted);">Цена авто 1-6 ур. (0 = пусто):</small><input type="number" id="adm-def-lowtheft"></div>
+                        <div><small style="color:var(--text-muted);">Сумма за угон по умолчанию (0 = пусто):</small><input type="number" id="adm-def-lowtheft"></div>
                         <div><small style="color:var(--text-muted);">Ставка в кости (0 = пусто):</small><input type="number" id="adm-def-dice"></div>
-                    </div>
-                    <div style="margin-top:12px;">
-                        <small style="color:var(--text-muted);">Проценты бонуса из колеса казино (через запятую):</small>
-                        <input type="text" id="adm-wheel-bonuses" placeholder="20, 25, 30, 35">
                     </div>
 
                     <button type="button" id="btn-admin-save-labels" style="margin-top:20px;">💾 Сохранить все кнопки, разделы и стоимости</button>
@@ -2400,7 +2160,7 @@
                             <option value="user_asc">🔤 По игроку (А-Я)</option>
                             <option value="action_asc">📑 По типу действия</option>
                         </select>
-                        <input type="text" id="admin-log-search" placeholder="🔍 Поиск (авто, сумма, текст)...">
+                        <input type="text" id="admin-log-search" placeholder="🔍 Поиск (сумма, текст)...">
                     </div>
 
                     <div class="scroll-table-box">
@@ -2424,6 +2184,7 @@
             </div>
         </div>
 
+        <!-- Раздел Перекуп -->
         <div id="tab-perekup" class="tab-content active">
             <div class="sub-tabs">
                 <div class="sub-tabs-links">
@@ -2518,6 +2279,7 @@
             </div>
         </div>
 
+        <!-- Раздел Фарм -->
         <div id="tab-farm" class="tab-content">
             <div class="rating-filter-bar">
                 <div class="sub-tabs-links">
@@ -2568,33 +2330,25 @@
 
                 <div class="card" id="active-panel" style="display:none;">
                     <h2>🚗 Активный угон</h2>
-                    <p>Автомобиль: <strong id="active-car-name"></strong></p>
+                    <p>Сумма за машину: <strong id="active-car-name"></strong></p>
                     <div id="active-timer" class="timer-display">00:00</div>
                     <div class="button-group">
                         <button type="button" id="btn-finish" style="flex:1;">Закончить сдачу</button>
                         <button type="button" id="btn-caught" class="danger" style="flex:1;">Поймали менты</button>
                     </div>
                 </div>
+
                 <div class="card" id="start-panel">
-                    <h2>Начать новый угон</h2>
-                    <label>Выберите уровень:</label>
-                    <select id="level-select"></select>
-                    <div id="car-select-box"><label style="margin-top: 15px; display: block;">Выберите автомобиль:</label><select id="car-select"></select></div>
-                    <div id="wheel-bonus-container" style="margin-top: 15px;">
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="checkbox" id="wheel-bonus-check" style="width: auto; margin: 0;" onchange="toggleWheelBonus(this)"><span>Бонус из колеса казино (+% к оплате)</span></label>
-                        <div id="wheel-bonus-select-box" style="display: none; margin-top: 10px;"><select id="wheel-bonus-select"></select></div>
-                    </div>
-                    <div id="custom-price-check-container" style="margin-top: 12px;">
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="checkbox" id="custom-price-check" style="width: auto; margin: 0;" onchange="toggleCustomPrice(this)"><span>Другая сумма оплаты (свой бонус / ручной ввод)</span></label>
-                    </div>
-                    <div id="custom-price-box" style="display:none;"><label style="margin-top: 15px; display: block;">Стоимость за авто (₽):</label><input type="text" id="custom-theft-price" placeholder="Например, 55 000" oninput="formatMoneyInput(this)"></div>
-                    <div id="selected-car-info" style="margin-top: 15px; color: var(--text-muted);"></div>
-                    <button type="button" id="btn-start" style="margin-top: 15px;">Начать поиск / угон</button>
+                    <h2>Начать угон</h2>
+                    <label>Сумма за машину (₽):</label>
+                    <input type="text" id="custom-theft-price" placeholder="Например, 65 000" oninput="formatMoneyInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btn-start').click();}">
+                    <button type="button" id="btn-start" style="margin-top: 15px;">Начать угон</button>
                 </div>
+
                 <div class="card">
                     <h2>История угонов</h2>
                     <table>
-                        <thead><tr><th>Автомобиль</th><th>Время</th><th>Затрачено</th><th>Результат / Цена</th><th style="width: 40px;"></th></tr></thead>
+                        <thead><tr><th>Запись</th><th>Время</th><th>Затрачено</th><th>Результат / Цена</th><th style="width: 40px;"></th></tr></thead>
                         <tbody id="history-list"><tr><td colspan="5" style="text-align: center;">Пусто</td></tr></tbody>
                     </table>
                 </div>
@@ -2666,6 +2420,7 @@
             </div>
         </div>
 
+        <!-- Раздел Казино -->
         <div id="tab-casino" class="tab-content">
             <div class="sub-tabs"><span class="sub-btn active">🎲 Кости</span></div>
             <div class="stats-grid">
@@ -2688,6 +2443,7 @@
             </div>
         </div>
 
+        <!-- Раздел Долги -->
         <div id="tab-debts" class="tab-content">
             <div class="stats-grid">
                 <div class="stat-card"><div>Всего я должен</div><div id="debt-stat-i-owe" class="stat-value" style="color:var(--danger);">0 ₽</div></div>
@@ -2709,6 +2465,7 @@
             </div>
         </div>
 
+        <!-- Раздел Рейтинг -->
         <div id="tab-rating" class="tab-content">
             <div class="rating-filter-bar">
                 <div class="sub-tabs-links">
