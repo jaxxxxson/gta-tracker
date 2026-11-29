@@ -166,6 +166,7 @@
 
         const $ = (id) => document.getElementById(id);
         const fmt = (n) => (Number(n) || 0).toLocaleString('ru-RU');
+        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         const sumBy = (arr, fn) => (arr || []).reduce((s, x) => s + (Number(fn(x)) || 0), 0);
         const isNight = (d = new Date()) => { let msk = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Moscow' })); let m = msk.getHours() * 60 + msk.getMinutes(); return m >= 60 && m < 540; };
         const cleanNumStr = (str) => parseFloat(String(str || '').replace(/[^\d.-]/g, '')) || 0;
@@ -711,7 +712,13 @@
                     if (!subInterval) subInterval = setInterval(() => { updateSub(); updateTimers(); }, 1000);
                     updateSub();
                     logAction("Вход на сайт", `${userData.charName || currentLogin} (#${userData.staticId || '—'})`);
-                    if (!globalRefreshInterval) globalRefreshInterval = setInterval(loadGlobalRatings, 60000);
+                    if (!globalRefreshInterval) {
+                        globalRefreshInterval = setInterval(() => {
+                            if (document.visibilityState !== 'visible') return;
+                            const onGlobalTab = $('tab-rating')?.classList.contains('active') || $('tab-admin')?.classList.contains('active');
+                            if (onGlobalTab) loadGlobalRatings();
+                        }, 60000);
+                    }
                 } else {
                     if (userUnsubscribe) { userUnsubscribe(); userUnsubscribe = null; }
                     currentUser = null; currentLogin = ""; isUserDataLoaded = false;
@@ -1106,8 +1113,8 @@
                             <strong style="color:var(--accent);font-size:0.86rem;">${u.email || u.login || '—'}</strong>
                             <div style="font-size:0.78rem;margin-top:3px;">${formatBracketProfile(u)}</div>
                         </td>
-                        <td><input type="text" class="inline-input" id="adm-prof-name-${idx}" value="${u.charName || ''}" placeholder="Имя Фамилия"></td>
-                        <td><input type="text" class="inline-input" id="adm-prof-static-${idx}" value="${u.staticId || ''}" placeholder="Статик"></td>
+                        <td><input type="text" class="inline-input" id="adm-prof-name-${idx}" value="${esc(u.charName || '')}" placeholder="Имя Фамилия"></td>
+                        <td><input type="text" class="inline-input" id="adm-prof-static-${idx}" value="${esc(u.staticId || '')}" placeholder="Статик"></td>
                         <td>${subStatusHtml}</td>
                         <td style="text-align:right;white-space:nowrap;">
                             <button type="button" style="width:auto;padding:7px 11px;font-size:0.82rem;margin:0;" onclick="adminSaveUserProfile('${u.uid}', '${u.login}', ${idx})">💾</button>
@@ -1629,7 +1636,7 @@
             if (msg) showToast(msg, type);
             try {
                 await saveUserData();
-                if (refreshRatings) loadGlobalRatings();
+                if (refreshRatings && ($('tab-rating')?.classList.contains('active') || $('tab-admin')?.classList.contains('active'))) loadGlobalRatings();
             } catch (err) {
                 console.error(err);
                 showToast("Ошибка синхронизации с облаком: " + err.message, "error");
@@ -1783,9 +1790,9 @@
                 let sold = isItemSold(i), buyP = Number(i.buyPrice) || 0, sellP = Number(i.sellPrice) || 0, p = sellP - buyP;
                 let buyDateStr = formatTsDateTime(i.startTime || i.id), sellDateStr = sold ? formatTsDateTime(i.soldTime) : '';
                 let datesHtml = `<small style="color:var(--text-muted);display:block;margin-top:3px;">🛒 Куплено: ${buyDateStr}${sellDateStr && sellDateStr !== '—' ? `<br>💰 Продано: ${sellDateStr}` : ''}</small>`;
-                let redempHtml = i.isRedemption ? `<small style="color:var(--accent);display:block;">Выкуп от: ${i.owner || '—'}</small>` : '';
+                let redempHtml = i.isRedemption ? `<small style="color:var(--accent);display:block;">Выкуп от: ${esc(i.owner || '—')}</small>` : '';
                 let statusBadge = sold ? `<span class="status-pill ${p >= 0 ? 'sold-pos' : 'sold-neg'}">${p >= 0 ? '+' : ''}${fmt(p)} ₽</span>` : `<span class="status-pill active-lot">⏳ В продаже</span>`;
-                return `<tr><td><strong>${i.name || 'Без названия'}</strong>${redempHtml}${datesHtml}</td><td style="white-space:nowrap;">${fmt(buyP)} ₽</td><td style="white-space:nowrap;font-weight:600;color:${sold ? 'var(--text-color)' : 'var(--text-muted)'};">${sold ? fmt(sellP) + ' ₽' : '—'}</td><td style="white-space:nowrap;">${statusBadge}</td><td style="text-align:right;"><button type="button" class="delete-btn" onclick="deleteRecord('resellerItems', '${i.id}')">✕</button></td></tr>`;
+                return `<tr><td><strong>${esc(i.name || 'Без названия')}</strong>${redempHtml}${datesHtml}</td><td style="white-space:nowrap;">${fmt(buyP)} ₽</td><td style="white-space:nowrap;font-weight:600;color:${sold ? 'var(--text-color)' : 'var(--text-muted)'};">${sold ? fmt(sellP) + ' ₽' : '—'}</td><td style="white-space:nowrap;">${statusBadge}</td><td style="text-align:right;"><button type="button" class="delete-btn" onclick="deleteRecord('resellerItems', '${i.id}')">✕</button></td></tr>`;
             });
         }
 
@@ -1982,8 +1989,8 @@
                 ? `<td style="text-align:right;"><div class="sell-inline-box"><input type="text" class="sell-price-input-${item.id}" value="${fmt(item.buyPrice)}" placeholder="Цена продажи" oninput="formatMoneyInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmSellResellerItem('${item.id}', this);}"><button type="button" onclick="confirmSellResellerItem('${item.id}', this)">✅ ОК</button><button type="button" class="secondary" onclick="cancelSellResellerItem()">✕</button></div></td>`
                 : `<td style="text-align:right;white-space:nowrap;"><button type="button" style="padding:6px 12px;font-size:0.82rem;width:auto;margin-top:0;" onclick="openSellResellerItem('${item.id}')">Продать</button><button type="button" class="delete-btn" onclick="deleteRecord('resellerItems', '${item.id}')">✕</button></td>`;
 
-            renderList('res-cabinet-active-list', active, "Активных лотов нет", 4, i => `<tr><td><strong>${i.name}</strong><br><small style="color:var(--text-muted);">Куплено: ${fDate(i.startTime || i.id)}</small>${i.isRedemption ? `<br><small style="color:var(--accent);">Выкуп от: ${i.owner}</small>` : ""}</td><td>${fmt(i.buyPrice)} ₽</td><td>Активен</td>${resActions(i)}</tr>`);
-            renderList('reseller-property-list', active, "Имущество не найдено", 5, i => `<tr><td><strong>${i.name}</strong><br><small style="color:var(--text-muted);">${fDate(i.startTime || i.id)}</small></td><td>${fmt(i.buyPrice)} ₽</td><td>⏳ <span class="res-timer" data-start="${i.startTime}">${formatTime(Date.now() - i.startTime)}</span></td><td>Активен</td>${resActions(i)}</tr>`);
+            renderList('res-cabinet-active-list', active, "Активных лотов нет", 4, i => `<tr><td><strong>${esc(i.name)}</strong><br><small style="color:var(--text-muted);">Куплено: ${fDate(i.startTime || i.id)}</small>${i.isRedemption ? `<br><small style="color:var(--accent);">Выкуп от: ${esc(i.owner)}</small>` : ""}</td><td>${fmt(i.buyPrice)} ₽</td><td>Активен</td>${resActions(i)}</tr>`);
+            renderList('reseller-property-list', active, "Имущество не найдено", 5, i => `<tr><td><strong>${esc(i.name)}</strong><br><small style="color:var(--text-muted);">${fDate(i.startTime || i.id)}</small></td><td>${fmt(i.buyPrice)} ₽</td><td>⏳ <span class="res-timer" data-start="${i.startTime}">${formatTime(Date.now() - i.startTime)}</span></td><td>Активен</td>${resActions(i)}</tr>`);
             renderResellerLedger();
 
             let cList = userData.courierHistory || [], todayC = cList.filter(c => (c.date || today) === today);
@@ -2004,7 +2011,7 @@
             let debts = userData.debts || [];
             $('debt-stat-i-owe').textContent = fmt(sumBy(debts.filter(d => d.type === 'i_owe'), d => d.amount)) + ' ₽';
             $('debt-stat-owes-me').textContent = fmt(sumBy(debts.filter(d => d.type === 'owes_me'), d => d.amount)) + ' ₽';
-            renderList('debts-history-list', debts, "Список долгов пуст", 5, d => `<tr><td>${d.date} ${d.time}</td><td><strong>${d.person}</strong></td><td style="font-weight:bold;">${fmt(d.amount)} ₽</td><td><span style="color:${d.type === 'i_owe' ? 'var(--danger)' : 'var(--success)'};font-weight:bold;">${d.type === 'i_owe' ? 'Я должен' : 'Мне должны'}</span></td><td style="text-align:right;"><button type="button" class="delete-btn" onclick="deleteRecord('debts', '${d.id}')">✕</button></td></tr>`);
+            renderList('debts-history-list', debts, "Список долгов пуст", 5, d => `<tr><td>${d.date} ${d.time}</td><td><strong>${esc(d.person)}</strong></td><td style="font-weight:bold;">${fmt(d.amount)} ₽</td><td><span style="color:${d.type === 'i_owe' ? 'var(--danger)' : 'var(--success)'};font-weight:bold;">${d.type === 'i_owe' ? 'Я должен' : 'Мне должны'}</span></td><td style="text-align:right;"><button type="button" class="delete-btn" onclick="deleteRecord('debts', '${d.id}')">✕</button></td></tr>`);
 
             (siteConfig.customSections || []).forEach(sec => {
                 let recs = userData.customRecords?.[sec.id] || [], todayRecs = recs.filter(r => (r.date || today) === today);
@@ -2315,7 +2322,7 @@
                 <div class="card">
                     <h2>➕ Добавить вещь / лот</h2>
                     <input type="text" id="res-name" placeholder="Название вещи">
-                    <input type="text" id="res-buy" placeholder="Цена покупки (₽)" oninput="formatMoneyInput(this)">
+                    <input type="text" id="res-buy" placeholder="Цена покупки (₽)" oninput="formatMoneyInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btn-add-reseller-item').click();}">
                     <div style="margin-top: 15px;"><label style="display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="checkbox" id="res-redemption" style="width: auto; margin: 0;" onchange="toggleRedemptionBox(this)"><span>Взято под выкуп (чужая вещь)</span></label></div>
                     <div id="res-owner-box" style="display: none; margin-top: 10px;"><input type="text" id="res-owner" placeholder="Имя/Почта владельца"></div>
                     <button type="button" id="btn-add-reseller-item" style="margin-top: 15px;">Добавить в учет</button>
@@ -2505,7 +2512,7 @@
                         <button type="button" id="btn-cancel-house" class="danger" style="flex:1;">Отменить</button>
                     </div>
                     <div id="house-finish-inputs" class="finish-box" style="display:none;">
-                        <label>Полученная сумма за ограбление дома (₽):</label><input type="text" id="house-amount" placeholder="Например, 45 000" oninput="formatMoneyInput(this)">
+                        <label>Полученная сумма за ограбление дома (₽):</label><input type="text" id="house-amount" placeholder="Например, 45 000" oninput="formatMoneyInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btn-save-house').click();}">
                         <button type="button" id="btn-save-house" style="margin-top: 15px;">✅ Подтвердить и сохранить в статистику</button>
                     </div>
                 </div>
@@ -2535,7 +2542,7 @@
             <div class="card">
                 <h2>🎲 Записать игру в кости</h2>
                 <label>Результат игры:</label><select id="dice-result"><option value="win">Победа (Выигрыш)</option><option value="lose">Проигрыш</option></select>
-                <label style="margin-top: 15px; display: block;">Сумма ставки (₽):</label><input type="text" id="dice-amount" placeholder="500 000" oninput="formatMoneyInput(this)">
+                <label style="margin-top: 15px; display: block;">Сумма ставки (₽):</label><input type="text" id="dice-amount" placeholder="500 000" oninput="formatMoneyInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btn-add-dice').click();}">
                 <button type="button" id="btn-add-dice" style="margin-top: 15px;">Записать в историю</button>
             </div>
             <div class="card">
@@ -2556,7 +2563,7 @@
             <div class="card">
                 <h2>💸 Добавить запись о долге</h2>
                 <label>Имя / Почта человека:</label><input type="text" id="debt-person" placeholder="Максим">
-                <label style="margin-top: 15px; display: block;">Сумма (₽):</label><input type="text" id="debt-amount" placeholder="1 000 000" oninput="formatMoneyInput(this)">
+                <label style="margin-top: 15px; display: block;">Сумма (₽):</label><input type="text" id="debt-amount" placeholder="1 000 000" oninput="formatMoneyInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btn-add-debt').click();}">
                 <label style="margin-top: 15px; display: block;">Тип долга:</label><select id="debt-type"><option value="i_owe">Я должен</option><option value="owes_me">Мне должны</option></select>
                 <button type="button" id="btn-add-debt" style="margin-top: 15px;">Добавить долг</button>
             </div>
