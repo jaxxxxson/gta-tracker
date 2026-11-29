@@ -1775,6 +1775,18 @@
             renderState();
         }
 
+        
+        function emitWebSyncEvent(type, details = {}) {
+            if (!currentUser || !userData) return;
+            userData.lastWebEvent = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                source: 'web',
+                type,
+                ts: Date.now(),
+                ...details
+            };
+        }
+
         async function saveUserData() {
             if (!currentUser || !isUserDataLoaded) return;
             if (!userData.login) userData.login = currentLogin;
@@ -1804,6 +1816,7 @@
         // ==================== ОГРАБЛЕНИЕ ДОМОВ И ЗАКЛАДЧИК ====================
         async function startHouse() {
             userData.activeHouse = { startTime: Date.now() };
+            emitWebSyncEvent('house_start', {});
             $('house-finish-inputs').style.display = 'none';
             await commitChange("Ограбление дома начато! Таймер запущен.", "success", false, "Старт ограбления дома", "Таймер запущен");
         }
@@ -1823,6 +1836,7 @@
             let sec = Math.max(0, Math.floor((Date.now() - (userData.activeHouse.startTime || Date.now())) / 1000));
             let duration = `${Math.floor(sec / 60)} мин ${sec % 60} сек`, { shortTime: time, date } = getMskNow();
             userData.houseHistory.unshift({ id: Date.now(), amount, duration, time, date });
+            emitWebSyncEvent('house_finish', { amount, duration });
             userData.activeHouse = null;
             $('house-amount').value = "";
             $('house-finish-inputs').style.display = 'none';
@@ -1838,6 +1852,7 @@
 
         async function startCourier() {
             userData.activeCourier = { startTime: Date.now() };
+            emitWebSyncEvent('courier_start', {});
             $('courier-finish-inputs').style.display = 'none';
             await commitChange("Развоз закладок начат! Таймер запущен.", "success", false, "Старт развоза закладок", "Таймер запущен");
         }
@@ -1857,6 +1872,7 @@
             let sec = Math.max(0, Math.floor((Date.now() - (userData.activeCourier.startTime || Date.now())) / 1000));
             let duration = `${Math.floor(sec / 60)} мин ${sec % 60} сек`, earned = count * pricePerOne, { shortTime: time, date } = getMskNow();
             userData.courierHistory.unshift({ id: Date.now(), count, pricePerOne, earned, duration, time, date });
+            emitWebSyncEvent('courier_finish', { count, earned, duration });
             userData.activeCourier = null;
             $('courier-count').value = "";
             $('courier-finish-inputs').style.display = 'none';
@@ -1954,6 +1970,7 @@
             if (!person || amount <= 0) return showToast("Заполните имя и сумму долга!", "error");
             let { shortTime: time, date } = getMskNow();
             userData.debts.unshift({ id: Date.now(), person, amount, type, time, date });
+            emitWebSyncEvent('debt_add', { person, amount, type });
             $('debt-person').value = ""; $('debt-amount').value = "";
             await commitChange("Долг записан!", "success", true, "Запись в долги", `${person}: ${fmt(amount)} ₽ (${type === 'i_owe' ? 'Я должен' : 'Мне должны'})`);
         }
@@ -1963,6 +1980,7 @@
             if (amount <= 0) return showToast("Введите сумму ставки!", "error");
             let { shortTime: time, date } = getMskNow();
             userData.diceHistory.unshift({ id: Date.now(), result, amount, time, date });
+            emitWebSyncEvent('dice_play', { result, amount });
             $('dice-amount').value = siteConfig.defaults.diceBet > 0 ? fmt(siteConfig.defaults.diceBet) : "";
             await commitChange(result === 'win' ? `Победа: +${fmt(amount)} ₽` : `Проигрыш: -${fmt(amount)} ₽`, result === 'win' ? 'success' : 'error', true, "Игра в кости (Казино)", `${result === 'win' ? 'Победа' : 'Проигрыш'} ${fmt(amount)} ₽`);
         }
@@ -1973,8 +1991,8 @@
             if (lvlObj.mode === 'custom') {
                 let customPrice = getCleanNumber('custom-theft-price');
                 if (customPrice <= 0) return showToast("Введите стоимость за авто!", "error");
-                userData.activeTheft = {
-                source: 'web', level, carName: `Авто (${lvlObj.name})`, customPrice, bonusPercent: 0, startTime: Date.now() };
+                emitWebSyncEvent('theft_start', { carName: carName, level: lvlKey, bonusPercent: bonusPct });
+            userData.activeTheft = { level, carName: `Авто (${lvlObj.name})`, customPrice, bonusPercent: 0, startTime: Date.now() };
                 $('custom-theft-price').value = siteConfig.defaults.lowLevelTheftPrice > 0 ? fmt(siteConfig.defaults.lowLevelTheftPrice) : "";
             } else {
                 let car = getSelectedCar();
