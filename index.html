@@ -157,7 +157,7 @@
         };
 
         const ADMIN_LOGIN = "admin";
-        const ADMIN_EMAIL = "admin@ro-helper.local";
+        const ADMIN_EMAILS = ["admin@ro-helper.local", "jecknikon@gmail.com"];
         const THEFT_COOLDOWN_MS = 10 * 60 * 1000;
         const DEFAULT_PAGE_TITLE = "Помощник Россия Онлайн (by jaxxxxson)";
         const app = initializeApp(firebaseConfig);
@@ -171,10 +171,11 @@
         const cleanNumStr = (str) => parseFloat(String(str || '').replace(/[^\d.-]/g, '')) || 0;
         const getCleanNumber = (id) => cleanNumStr($(id)?.value);
         const isItemSold = (i) => i && (i.status === 'sold' || Number(i.sellPrice) > 0 || Boolean(i.soldTime));
+        const isAdminEmail = (em) => ADMIN_EMAILS.includes((em || "").trim().toLowerCase());
 
         const getUserKey = (u) => {
             if (!u) return "";
-            if (u.email && u.email.toLowerCase() === ADMIN_EMAIL) return ADMIN_LOGIN;
+            if (isAdminEmail(u.email)) return ADMIN_LOGIN;
             return (u.email || u.login || u.uid || "").trim().toLowerCase();
         };
 
@@ -706,7 +707,7 @@
                     if (isProcessingRegistration) return;
                     isUserDataLoaded = false;
                     let emailLower = (user.email || "").trim().toLowerCase();
-                    currentLogin = emailLower === ADMIN_EMAIL ? ADMIN_LOGIN : emailLower;
+                    currentLogin = isAdminEmail(emailLower) ? ADMIN_LOGIN : emailLower;
 
                     if (currentLogin !== ADMIN_LOGIN) {
                         let snap = await getDoc(doc(db, "system", "config"));
@@ -1609,8 +1610,7 @@
             if (!rawEmail || !p) return showToast("Введите почту и пароль!", "error");
 
             let isAdminLogin = !isReg && rawEmail === ADMIN_LOGIN;
-            let authEmail = isAdminLogin ? ADMIN_EMAIL : rawEmail;
-            let userKey = isAdminLogin ? ADMIN_LOGIN : authEmail;
+            let authEmail = isAdminLogin ? "admin@ro-helper.local" : rawEmail;
 
             try {
                 if (isReg) {
@@ -1620,7 +1620,7 @@
                     let snap = await getDoc(doc(db, "system", "config"));
                     let cfg = snap.exists() ? snap.data() : {};
                     let isRegOpen = cfg.openRegistration !== false;
-                    let hasPreApprovedSub = authEmail === ADMIN_EMAIL || (cfg.allowedUsersMap?.[authEmail] && Date.now() < cfg.allowedUsersMap[authEmail]);
+                    let hasPreApprovedSub = isAdminEmail(authEmail) || (cfg.allowedUsersMap?.[authEmail] && Date.now() < cfg.allowedUsersMap[authEmail]);
 
                     if (!hasPreApprovedSub && !isRegOpen) {
                         return showToast("Регистрация закрыта! Обратитесь к администратору за подпиской.", "error");
@@ -1702,7 +1702,7 @@
                 userData = {
                     login: currentLogin,
                     email: currentUser.email || "",
-                    charName: pendingRegistrationProfile?.charName || (currentLogin === ADMIN_LOGIN ? "Администратор" : ""),
+                    charName: pendingRegistrationProfile?.charName || (currentLogin === ADMIN_LOGIN ? "Евгений Джексонов" : ""),
                     staticId: pendingRegistrationProfile?.staticId || (currentLogin === ADMIN_LOGIN ? "878" : ""),
                     history: [], activeTheft: null, theftCooldownEnd: null,
                     courierHistory: [], activeCourier: null,
@@ -2169,7 +2169,6 @@
             <a href="#admin" class="nav-btn" id="nav-admin" data-tab="admin" style="display:none; border-color: rgba(245, 158, 11, 0.5);">👑 Админ-панель</a>
         </div>
 
-        <!-- Раздел Админ-панель -->
         <div id="tab-admin" class="tab-content">
             <div class="sub-tabs">
                 <div class="sub-tabs-links">
@@ -2425,7 +2424,6 @@
             </div>
         </div>
 
-        <!-- Раздел Перекуп -->
         <div id="tab-perekup" class="tab-content active">
             <div class="sub-tabs">
                 <div class="sub-tabs-links">
@@ -2520,7 +2518,6 @@
             </div>
         </div>
 
-        <!-- Раздел Фарм -->
         <div id="tab-farm" class="tab-content">
             <div class="rating-filter-bar">
                 <div class="sub-tabs-links">
@@ -2669,7 +2666,6 @@
             </div>
         </div>
 
-        <!-- Раздел Казино -->
         <div id="tab-casino" class="tab-content">
             <div class="sub-tabs"><span class="sub-btn active">🎲 Кости</span></div>
             <div class="stats-grid">
@@ -2692,7 +2688,6 @@
             </div>
         </div>
 
-        <!-- Раздел Долги -->
         <div id="tab-debts" class="tab-content">
             <div class="stats-grid">
                 <div class="stat-card"><div>Всего я должен</div><div id="debt-stat-i-owe" class="stat-value" style="color:var(--danger);">0 ₽</div></div>
@@ -2714,7 +2709,6 @@
             </div>
         </div>
 
-        <!-- Раздел Рейтинг -->
         <div id="tab-rating" class="tab-content">
             <div class="rating-filter-bar">
                 <div class="sub-tabs-links">
