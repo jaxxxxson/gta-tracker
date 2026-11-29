@@ -3,139 +3,486 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Помощник России онлайн — ro-helper.ru</title>
+  <title>Помощник Россия Онлайн by jaxxxxson</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #121826;
-      --panel-2: #182032;
-      --border: #253047;
-      --text: #e6edf7;
-      --muted: #8b9bb4;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
+      --bg: #07090f;
+      --bg-glow-1: rgba(59, 130, 246, 0.16);
+      --bg-glow-2: rgba(139, 92, 246, 0.14);
+      --panel: rgba(15, 20, 34, 0.72);
+      --panel-solid: #101626;
+      --panel-2: rgba(24, 32, 54, 0.78);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(99, 102, 241, 0.35);
+      --text: #f1f5fb;
+      --muted: #8b98b8;
+      --accent-1: #3b82f6;
+      --accent-2: #6366f1;
+      --gold: #f59e0b;
+      --silver: #cbd5e1;
+      --bronze: #d97706;
       --ok: #10b981;
       --warn: #f59e0b;
       --err: #ef4444;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 10%, var(--bg-glow-1), transparent 40%),
+        radial-gradient(circle at 85% 15%, var(--bg-glow-2), transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.07), transparent 45%);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
-      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
-    .container { max-width: 1220px; margin: 0 auto; padding: 20px; }
-    .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
-    }
-    .brand-title { font-size: 18px; font-weight: 700; }
-    .brand-sub { font-size: 12px; color: var(--muted); }
-    .user-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .pill {
-      font-size: 12px; padding: 4px 10px; border-radius: 999px;
-      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-    }
-    .pill.ok { border-color: rgba(16,185,129,.45); color: #6ee7b7; }
-    .pill.warn { border-color: rgba(245,158,11,.45); color: #fcd34d; }
-    .pill.err { border-color: rgba(239,68,68,.45); color: #fca5a5; }
 
-    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-    .nav-btn {
-      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
-      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600;
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
+    ::-webkit-scrollbar-thumb { background: rgba(139,152,184,0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(139,152,184,0.45); }
+
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 24px 20px;
+      flex: 1;
     }
-    .nav-btn.active, .nav-btn:hover {
-      background: var(--panel-2); color: var(--text); border-color: var(--accent);
+
+    /* Премиальная шапка */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      border-radius: 18px;
+      padding: 16px 22px;
+      margin-bottom: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+    .topbar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      padding: 1px;
+      background: linear-gradient(120deg, rgba(59,130,246,0.45), rgba(139,92,246,0.2), rgba(255,255,255,0.03));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 55%, #8b5cf6 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(99, 102, 241, 0.4);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .by-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(139,92,246,0.25));
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #c7d2fe;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .user-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+    .pill.ok {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+    .pill.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+    .pill.err {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .pill.vip {
+      background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(217,119,6,0.12));
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+    }
+
+    /* Навигация */
+    .nav {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(59,130,246,0.24), rgba(99,102,241,0.28));
+      color: #fff;
+      border-color: rgba(99, 102, 241, 0.5);
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.2);
     }
     .hidden { display: none !important; }
 
+    /* Карточки */
     .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 18px;
     }
-    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
 
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+
+    /* Поля ввода */
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.01em;
+    }
     input, select {
-      width: 100%; background: var(--panel-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px;
-      font-size: 14px; outline: none;
+      width: 100%;
+      background: rgba(9, 13, 24, 0.75);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    input:focus, select:focus { border-color: var(--accent); }
+    input::placeholder { color: #536180; }
+    input:focus, select:focus {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
 
+    /* Кнопки */
     button {
-      background: var(--accent); color: #fff; border: none; border-radius: 9px;
-      padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.28);
     }
-    button:hover { background: var(--accent-hover); }
-    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-    button.secondary:hover { border-color: var(--accent); }
-    button.ok { background: #059669; }
-    button.err { background: #dc2626; }
-    button.sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+    button:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    button:active { transform: translateY(0); }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+    button.secondary:hover {
+      border-color: rgba(99, 102, 241, 0.5);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    button.ok {
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+    }
+    button.err {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.25);
+    }
+    button.sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
 
     .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 140px; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    /* Таблицы */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     th, td {
-      text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border);
+      text-align: left;
+      padding: 13px 12px;
+      border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
-    th { color: var(--muted); font-weight: 600; font-size: 12px; }
-    .table-wrap { overflow-x: auto; }
-
-    .auth-box { max-width: 480px; margin: 36px auto; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .msg {
-      margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px;
-      background: var(--panel-2); border: 1px solid var(--border);
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(255, 255, 255, 0.02);
     }
-    .msg.err { border-color: rgba(239,68,68,.5); color: #fca5a5; }
-    .msg.ok { border-color: rgba(16,185,129,.5); color: #6ee7b7; }
-    .log-list { max-height: 360px; overflow-y: auto; font-size: 12px; }
-    .log-item { padding: 7px 0; border-bottom: 1px solid rgba(37,48,71,.6); color: var(--muted); }
+    tbody tr { transition: background 0.15s ease; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 12.5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+    }
+    .rank-1 {
+      background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(217,119,6,0.15));
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fde68a;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
+    }
+    .rank-2 {
+      background: linear-gradient(135deg, rgba(203,213,225,0.24), rgba(148,163,184,0.12));
+      border-color: rgba(203, 213, 225, 0.55);
+      color: #f8fafc;
+    }
+    .rank-3 {
+      background: linear-gradient(135deg, rgba(217,119,6,0.25), rgba(180,83,9,0.14));
+      border-color: rgba(217, 119, 6, 0.55);
+      color: #fed7aa;
+    }
+
+    .score-chip {
+      font-weight: 800;
+      font-size: 14px;
+      color: #93c5fd;
+    }
+
+    /* Профиль */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 15px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 15px; font-weight: 700; color: var(--text); }
+
+    /* Авторизация */
+    .auth-box { max-width: 500px; margin: 36px auto; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(9, 13, 24, 0.65);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .tabs .nav-btn { flex: 1; text-align: center; padding: 8px 10px; font-size: 13px; }
+
+    .msg {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+    .msg.err { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .msg.ok { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+
+    /* Логи */
+    .log-list {
+      max-height: 380px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      background: rgba(9, 13, 24, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 14px;
+    }
+    .log-item {
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+    .log-item:last-child { border-bottom: none; }
     .log-item strong { color: var(--text); }
+
+    /* Футер */
+    .footer {
+      text-align: center;
+      padding: 18px 20px 26px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .footer span {
+      color: #c7d2fe;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header class="topbar">
-      <div>
-        <div class="brand-title">Помощник России онлайн</div>
-        <div class="brand-sub">ro-helper.ru • Firebase Auth &amp; Firestore</div>
+      <div class="brand">
+        <div class="brand-logo">РО</div>
+        <div>
+          <div class="brand-title">
+            Помощник Россия Онлайн
+            <span class="by-badge">by jaxxxxson</span>
+          </div>
+          <div class="brand-sub">ro-helper.ru • Единая система игроков, рейтинга и доступа</div>
+        </div>
       </div>
       <div class="user-bar" id="userBar">
         <span class="pill">Не авторизован</span>
       </div>
     </header>
 
+    <!-- Авторизация / Регистрация / Восстановление -->
     <section class="card auth-box" id="authSection">
       <div class="tabs">
         <button type="button" class="nav-btn active" id="tabLogin">Вход</button>
         <button type="button" class="nav-btn" id="tabRegister">Регистрация</button>
-        <button type="button" class="nav-btn" id="tabReset">Восстановить пароль</button>
+        <button type="button" class="nav-btn" id="tabReset">Сброс пароля</button>
       </div>
 
       <form id="loginForm">
-        <div style="margin-bottom:10px;">
-          <label for="loginIdentifier">Логин или Email</label>
-          <input type="text" id="loginIdentifier" required placeholder="login или name@example.com" />
-        </div>
         <div style="margin-bottom:12px;">
+          <label for="loginIdentifier">Логин или Email</label>
+          <input type="text" id="loginIdentifier" required placeholder="Введите логин или почту" />
+        </div>
+        <div style="margin-bottom:16px;">
           <label for="loginPassword">Пароль</label>
           <input type="password" id="loginPassword" required placeholder="••••••••" />
         </div>
-        <button type="submit" style="width:100%;">Войти</button>
+        <button type="submit" style="width:100%;">Войти в систему</button>
       </form>
 
       <form id="registerForm" class="hidden">
-        <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+        <div class="grid-2" style="gap:12px; margin-bottom:12px;">
           <div>
             <label for="regLogin">Логин (латиница/цифры, _)</label>
             <input type="text" id="regLogin" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]+" placeholder="ivan_ivanov" />
@@ -146,7 +493,7 @@
           </div>
         </div>
 
-        <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+        <div class="grid-2" style="gap:12px; margin-bottom:12px;">
           <div>
             <label for="regFirstName">Имя персонажа</label>
             <input type="text" id="regFirstName" required maxlength="32" placeholder="Иван" />
@@ -157,7 +504,7 @@
           </div>
         </div>
 
-        <div class="grid-2" style="gap:10px; margin-bottom:12px;">
+        <div class="grid-2" style="gap:12px; margin-bottom:16px;">
           <div>
             <label for="regStatic">Статик (Static ID)</label>
             <input type="text" id="regStatic" required maxlength="20" placeholder="12345" />
@@ -168,48 +515,61 @@
           </div>
         </div>
 
-        <button type="submit" style="width:100%;">Зарегистрироваться</button>
+        <button type="submit" style="width:100%;">Создать аккаунт</button>
       </form>
 
       <form id="resetForm" class="hidden">
-        <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
-          Введите почту, указанную при регистрации — отправим ссылку для восстановления пароля.
+        <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+          Укажите почту, привязанную к аккаунту — отправим ссылку для восстановления пароля.
         </p>
-        <div style="margin-bottom:12px;">
+        <div style="margin-bottom:16px;">
           <label for="resetEmail">Почта (Email)</label>
           <input type="email" id="resetEmail" required placeholder="name@example.com" />
         </div>
-        <button type="submit" style="width:100%;">Отправить письмо на почту</button>
+        <button type="submit" style="width:100%;">Отправить ссылку на почту</button>
       </form>
 
       <div id="authMessage" class="msg hidden"></div>
     </section>
 
-    <section class="card hidden" id="pendingSection">
-      <div class="card-title">Статус аккаунта</div>
-      <p id="pendingText" style="color:var(--muted); margin-bottom:12px;"></p>
-      <button type="button" class="secondary" id="btnRefreshProfile">Проверить статус</button>
+    <!-- Ожидание одобрения -->
+    <section class="card hidden" id="pendingSection" style="max-width:620px; margin:30px auto;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Статус доступа</div>
+          <div class="card-subtitle">Проверка учётной записи администратором</div>
+        </div>
+      </div>
+      <p id="pendingText" style="color:var(--muted); margin-bottom:16px;"></p>
+      <button type="button" class="secondary" id="btnRefreshProfile">Обновить статус</button>
     </section>
 
+    <!-- Основное приложение -->
     <main id="appSection" class="hidden">
       <nav class="nav">
         <button type="button" class="nav-btn active" data-view="leaderboard">Таблица лидеров</button>
-        <button type="button" class="nav-btn" data-view="profile">Мой профиль и очки</button>
+        <button type="button" class="nav-btn" data-view="profile">Мой профиль</button>
         <button type="button" class="nav-btn hidden" id="navAdmin" data-view="admin">Панель администратора</button>
       </nav>
 
+      <!-- Таблица лидеров -->
       <section class="card" id="view-leaderboard">
-        <div class="card-title">Общий рейтинг пользователей</div>
+        <div class="card-header">
+          <div>
+            <div class="card-title">Общий рейтинг пользователей</div>
+            <div class="card-subtitle">Актуальная таблица лидеров проекта Помощник Россия Онлайн</div>
+          </div>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>#</th>
+                <th>Место</th>
                 <th>Персонаж</th>
                 <th>Статик</th>
                 <th>Логин</th>
                 <th>Подписка</th>
-                <th>Очки</th>
+                <th>Очки рейтинга</th>
               </tr>
             </thead>
             <tbody id="leaderboardBody">
@@ -219,42 +579,74 @@
         </div>
       </section>
 
+      <!-- Мой профиль -->
       <section class="card hidden" id="view-profile">
-        <div class="card-title">Мой профиль</div>
-        <div class="grid-2">
+        <div class="card-header">
           <div>
-            <p style="margin-bottom:6px;"><strong>Персонаж:</strong> <span id="profChar">—</span></p>
-            <p style="margin-bottom:6px;"><strong>Статик:</strong> <span id="profStatic">—</span></p>
-            <p style="margin-bottom:6px;"><strong>Логин:</strong> <span id="profLogin">—</span></p>
-            <p style="margin-bottom:6px;"><strong>Почта:</strong> <span id="profEmail">—</span></p>
-            <p style="margin-bottom:6px;"><strong>Роль:</strong> <span id="profRole">—</span></p>
-            <p style="margin-bottom:6px;"><strong>Статус заявки:</strong> <span id="profStatus">—</span></p>
-            <p style="margin-bottom:6px;"><strong>Подписка:</strong> <span id="profSub">—</span></p>
-            <p style="margin-bottom:12px;"><strong>Очки рейтинга:</strong> <span id="profScore">0</span></p>
+            <div class="card-title">Карточка игрока</div>
+            <div class="card-subtitle">Данные персонажа, подписка и очки активности</div>
           </div>
-          <div>
-            <label for="addPointsInput">Добавить очки в общий рейтинг (тест)</label>
-            <div class="row">
-              <input type="number" id="addPointsInput" value="10" min="1" max="10000" />
-              <button type="button" id="btnAddPoints">Начислить</button>
-            </div>
+        </div>
+
+        <div class="stat-grid" style="margin-bottom:20px;">
+          <div class="stat-box">
+            <div class="stat-label">Персонаж</div>
+            <div class="stat-val" id="profChar">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Статик</div>
+            <div class="stat-val" id="profStatic">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Логин</div>
+            <div class="stat-val" id="profLogin">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Почта</div>
+            <div class="stat-val" id="profEmail" style="font-size:13.5px;">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Роль / Статус</div>
+            <div class="stat-val"><span id="profRole">—</span> • <span id="profStatus">—</span></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Подписка</div>
+            <div class="stat-val" id="profSub">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Очки рейтинга</div>
+            <div class="stat-val" id="profScore" style="color:#93c5fd;">0</div>
+          </div>
+        </div>
+
+        <div style="max-width:420px;">
+          <label for="addPointsInput">Тестовое начисление очков в общий рейтинг</label>
+          <div class="row">
+            <input type="number" id="addPointsInput" value="10" min="1" max="10000" />
+            <button type="button" id="btnAddPoints">Начислить</button>
           </div>
         </div>
       </section>
 
+      <!-- Панель администратора -->
       <section class="hidden" id="view-admin">
         <div class="card">
-          <div class="card-title">Пользователи, заявки, статусы и подписки</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Управление пользователями и подписками</div>
+              <div class="card-subtitle">Одобрение заявок, выдача ролей, статусов и сроков подписки</div>
+            </div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Персонаж / Статик</th>
                   <th>Логин / Почта</th>
-                  <th>Заявка</th>
+                  <th>Статус</th>
                   <th>Роль</th>
                   <th>Подписка</th>
-                  <th>До (дата)</th>
+                  <th>Действует до</th>
                   <th>Очки</th>
                   <th>Действия</th>
                 </tr>
@@ -267,7 +659,12 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Все логи пользователей</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Журнал действий пользователей</div>
+              <div class="card-subtitle">Все события авторизации, регистраций и изменений в системе</div>
+            </div>
+          </div>
           <div class="log-list" id="adminLogsList">
             <div class="log-item">Загрузка логов...</div>
           </div>
@@ -275,6 +672,10 @@
       </section>
     </main>
   </div>
+
+  <footer class="footer">
+    <span>Помощник Россия Онлайн by jaxxxxson</span> • ro-helper.ru
+  </footer>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -354,7 +755,7 @@
       const bar = el("userBar");
       bar.innerHTML = "";
       if (!currentUser) {
-        bar.innerHTML = `<span class="pill">Не авторизован</span>`;
+        bar.innerHTML = `<span class="pill">Гость</span>`;
         return;
       }
 
@@ -371,8 +772,8 @@
       pRole.textContent = role;
 
       const pSub = document.createElement("span");
-      pSub.className = "pill " + (sub === "active" || sub === "vip" ? "ok" : "warn");
-      pSub.textContent = "Подписка: " + sub;
+      pSub.className = "pill " + (sub === "vip" ? "vip" : sub === "active" ? "ok" : "warn");
+      pSub.textContent = "Подписка: " + sub.toUpperCase();
 
       const btnOut = document.createElement("button");
       btnOut.type = "button";
@@ -408,14 +809,18 @@
           return;
         }
         rows.forEach((u, idx) => {
+          const pos = idx + 1;
+          const rankClass = pos === 1 ? "rank-1" : pos === 2 ? "rank-2" : pos === 3 ? "rank-3" : "";
+          const sub = (u.subscription || "none").toLowerCase();
+          const subClass = sub === "vip" ? "vip" : sub === "active" ? "ok" : "";
           const tr = document.createElement("tr");
           tr.innerHTML = `
-            <td><strong>#${idx + 1}</strong></td>
+            <td><span class="rank-badge ${rankClass}">#${pos}</span></td>
             <td><strong>${escapeHtml(formatCharName(u))}</strong></td>
-            <td>${escapeHtml(u.staticId || "—")}</td>
-            <td>${escapeHtml(u.login || "—")}</td>
-            <td><span class="pill">${escapeHtml(u.subscription || "none")}</span></td>
-            <td><strong>${Number(u.score || 0)}</strong></td>
+            <td><span class="pill">#${escapeHtml(u.staticId || "—")}</span></td>
+            <td style="color:var(--muted);">${escapeHtml(u.login || "—")}</td>
+            <td><span class="pill ${subClass}">${escapeHtml(sub.toUpperCase())}</span></td>
+            <td><span class="score-chip">${Number(u.score || 0).toLocaleString("ru-RU")}</span></td>
           `;
           tbody.appendChild(tr);
         });
@@ -440,22 +845,22 @@
             ["none", "trial", "active", "vip"].forEach((s) => {
               const opt = document.createElement("option");
               opt.value = s;
-              opt.textContent = s;
+              opt.textContent = s.toUpperCase();
               if ((u.subscription || "none") === s) opt.selected = true;
               subSelect.appendChild(opt);
             });
 
             const dateInput = document.createElement("input");
             dateInput.type = "date";
-            dateInput.style.minWidth = "135px";
+            dateInput.style.minWidth = "138px";
             dateInput.value = u.subscriptionUntil || "";
 
             const roleSelect = document.createElement("select");
-            roleSelect.style.minWidth = "90px";
+            roleSelect.style.minWidth = "95px";
             ["user", "admin"].forEach((r) => {
               const opt = document.createElement("option");
               opt.value = r;
-              opt.textContent = r;
+              opt.textContent = r.toUpperCase();
               if ((u.role || "user") === r) opt.selected = true;
               roleSelect.appendChild(opt);
             });
@@ -496,7 +901,7 @@
             };
 
             const tdChar = document.createElement("td");
-            tdChar.innerHTML = `<strong>${escapeHtml(formatCharName(u))}</strong><br><span style="color:var(--muted);font-size:12px;">Статик: ${escapeHtml(u.staticId || "—")}</span>`;
+            tdChar.innerHTML = `<strong>${escapeHtml(formatCharName(u))}</strong><br><span style="color:var(--muted);font-size:12px;">Статик: #${escapeHtml(u.staticId || "—")}</span>`;
 
             const tdAuth = document.createElement("td");
             tdAuth.innerHTML = `<strong>${escapeHtml(u.login || "—")}</strong><br><span style="color:var(--muted);font-size:12px;">${escapeHtml(u.email || uid)}</span>`;
@@ -515,7 +920,7 @@
             tdDate.appendChild(dateInput);
 
             const tdScore = document.createElement("td");
-            tdScore.textContent = String(u.score || 0);
+            tdScore.innerHTML = `<span class="score-chip">${Number(u.score || 0).toLocaleString("ru-RU")}</span>`;
 
             const tdAct = document.createElement("td");
             tdAct.style.display = "flex";
@@ -554,13 +959,13 @@
     function renderProfileView() {
       if (!currentProfile) return;
       el("profChar").textContent = formatCharName(currentProfile);
-      el("profStatic").textContent = currentProfile.staticId || "—";
+      el("profStatic").textContent = currentProfile.staticId ? `#${currentProfile.staticId}` : "—";
       el("profLogin").textContent = currentProfile.login || "—";
       el("profEmail").textContent = currentProfile.email || currentUser.email || "—";
-      el("profRole").textContent = currentProfile.role || "user";
+      el("profRole").textContent = (currentProfile.role || "user").toUpperCase();
       el("profStatus").textContent = currentProfile.status || "pending";
-      el("profSub").textContent = currentProfile.subscription || "none";
-      el("profScore").textContent = String(currentProfile.score || 0);
+      el("profSub").textContent = (currentProfile.subscription || "none").toUpperCase() + (currentProfile.subscriptionUntil ? ` (до ${currentProfile.subscriptionUntil})` : "");
+      el("profScore").textContent = Number(currentProfile.score || 0).toLocaleString("ru-RU");
     }
 
     async function syncSession() {
