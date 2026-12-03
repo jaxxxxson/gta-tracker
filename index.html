@@ -741,7 +741,55 @@
             }, 1000);
         });
 
-        async function loadGlobalRatings() {
+        window.adminDeleteUserCompletely = async (loginKey, uid = "") => {
+            const cleanLogin = String(loginKey || "").trim().toLowerCase();
+            if (!cleanLogin && !uid) return;
+            if (cleanLogin === "admin@ro-helper.local" || cleanLogin === "jecknikon@gmail.com" || cleanLogin === "admin") {
+                return alert("Нельзя удалить главный аккаунт администратора.");
+            }
+            const label = cleanLogin || uid;
+            if (!confirm(`Вы уверены, что хотите ПОЛНОСТЬЮ удалить игрока ${label}?\n\nБудут безвозвратно удалены его профиль, статистика, история фарма, подписка и привязка Telegram.`)) {
+                return;
+            }
+            try {
+                if (uid) {
+                    await deleteDoc(doc(db, "users", uid));
+                } else {
+                    const snap = await getDocs(collection(db, "users"));
+                    for (const d of snap.docs) {
+                        const data = d.data() || {};
+                        const em = String(data.email || "").trim().toLowerCase();
+                        const lg = String(data.login || "").trim().toLowerCase();
+                        if (cleanLogin && (em === cleanLogin || lg === cleanLogin)) {
+                            await deleteDoc(doc(db, "users", d.id));
+                        }
+                    }
+                }
+
+                const cfgRef = doc(db, "system", "config");
+                const cfgSnap = await getDoc(cfgRef);
+                if (cfgSnap.exists()) {
+                    const cfgData = cfgSnap.data() || {};
+                    const allowedMap = { ...(cfgData.allowedUsersMap || {}) };
+                    const pendingMap = { ...(cfgData.pendingRequestsMap || {}) };
+                    if (cleanLogin) {
+                        delete allowedMap[cleanLogin];
+                        delete pendingMap[cleanLogin];
+                    }
+                    await setDoc(cfgRef, { allowedUsersMap: allowedMap, pendingRequestsMap: pendingMap }, { merge: true });
+                }
+
+                if (typeof loadGlobalRatings === "function") {
+                    await loadGlobalRatings();
+                }
+                alert(`Игрок ${label} и все его данные полностью удалены.`);
+            } catch (err) {
+                console.error("Delete user error:", err);
+                alert("Ошибка при удалении игрока: " + (err?.message || err));
+            }
+        };
+
+async function loadGlobalRatings() {
             try {
                 let snap = await getDocs(collection(db, "users")), all = [];
                 snap.forEach(d => {
@@ -1124,7 +1172,7 @@
                         <td><input type="text" class="inline-input" id="adm-prof-static-${idx}" value="${esc(u.staticId || '')}" placeholder="Статик"></td>
                         <td>${subStatusHtml}</td>
                         <td style="text-align:right;white-space:nowrap;">
-                            <button type="button" style="width:auto;padding:7px 11px;font-size:0.82rem;margin:0;" onclick="adminSaveUserProfile('${u.uid}', '${u.login}', ${idx})">💾</button>
+                            <button type="button" style="width:auto;padding:7px 11px;font-size:0.82rem;margin:0;" onclick="adminSaveUserProfile('${u.uid}', '${u.login}', ${idx})">💾</button> <button type="button" class="btn-danger" style="padding:6px 10px; margin-left:4px;" title="Удалить игрока полностью" onclick="adminDeleteUserCompletely('${u.uid}', '${u.login}', ${idx})">🗑️</button>
                             ${!u.isAdm ? `<button type="button" class="danger" style="width:auto;padding:7px 11px;font-size:0.82rem;margin:0 0 0 6px;" onclick="adminDeleteUserProfile('${u.uid}', '${u.login}')">🗑</button>` : ''}
                         </td>
                     </tr>
